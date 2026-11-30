@@ -638,6 +638,10 @@
       font-size: 11px;
       font-weight: 600;
     }
+    .measure-pill input.higher,
+    .weight-kg input.higher { color: #30d158; }
+    .measure-pill input.lower,
+    .weight-kg input.lower { color: #ff2d55; }
 
     .weight-row {
       margin-top: 16px;
@@ -3251,6 +3255,34 @@
         return `${MONTHS[measureCursor.getMonth()]} ${measureCursor.getFullYear()}`;
       }
 
+      function measureNumber(value) {
+        const shown = cleanMeasure(value).replace(/,$/, "");
+        if (!shown) return NaN;
+        const number = Number(shown.replace(",", "."));
+        return Number.isFinite(number) ? number : NaN;
+      }
+
+      function previousMeasureKey() {
+        const keys = measureMonths.slice().sort();
+        const index = keys.indexOf(viewKey());
+        return index > 0 ? keys[index - 1] : "";
+      }
+
+      function paintMeasureTone(input, part) {
+        const previousKey = previousMeasureKey();
+        const previous = previousKey ? measureNumber((measurements[previousKey] || {})[part]) : NaN;
+        const current = measureNumber(readSheet()[part]);
+        input.classList.toggle("higher", Number.isFinite(previous) && Number.isFinite(current) && current > previous);
+        input.classList.toggle("lower", Number.isFinite(previous) && Number.isFinite(current) && current < previous);
+      }
+
+      function paintMeasureColors() {
+        bodyBoard.querySelectorAll("input[data-part]").forEach((input) => {
+          paintMeasureTone(input, input.dataset.part);
+        });
+        paintMeasureTone(bodyWeightInput, "weight");
+      }
+
       function updateTrends() {
         const current = Number(readSheet().weight);
         const earlier = Object.keys(measurements)
@@ -3262,10 +3294,9 @@
         if (!Number.isFinite(current) || !Number.isFinite(previous) || current === previous) {
           trendDown.classList.add("on");
           trendUp.classList.add("on");
-          return;
-        }
-        if (current < previous) trendDown.classList.add("on");
+        } else if (current < previous) trendDown.classList.add("on");
         else trendUp.classList.add("on");
+        paintMeasureColors();
       }
 
       function fillMeasures() {
@@ -3503,6 +3534,7 @@
         if (stored) sheet[input.dataset.part] = stored;
         else delete sheet[input.dataset.part];
         writeSheet(sheet);
+        paintMeasureColors();
         scheduleMeasures();
       });
       bodyBoard.addEventListener("focusout", (event) => {
