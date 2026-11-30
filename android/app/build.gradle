@@ -15,6 +15,17 @@ android {
         versionName "1.11"
     }
 
+    flavorDimensions = ["device"]
+    productFlavors {
+        universal {
+            dimension "device"
+        }
+        samsung {
+            dimension "device"
+            applicationId "rt.dmitry.zal.samsung"
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

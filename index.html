@@ -1578,6 +1578,18 @@
         return Boolean(window.ZalHealth && typeof window.ZalHealth.pull === "function");
       }
 
+      function healthSource() {
+        return window.ZalSamsung ? "Samsung Health" : "Garmin";
+      }
+
+      if (window.ZalSamsung) {
+        document.querySelectorAll(".sheet-hint").forEach((node) => {
+          if (node.textContent.includes("Garmin")) {
+            node.textContent = node.textContent.replaceAll("Garmin", "Samsung Health");
+          }
+        });
+      }
+
       function journalRef() {
         return firebase.database().ref(`journals/${journalId}`);
       }
@@ -2956,7 +2968,7 @@
         if (!lines.length) {
           const empty = document.createElement("p");
           empty.className = "workout-empty";
-          empty.textContent = "Garmin пока не прислал цифры по этой тренировке";
+          empty.textContent = healthSource() + " пока не прислал цифры по этой тренировке";
           workoutStats.append(empty);
           return;
         }
@@ -3183,7 +3195,7 @@
         stampDay(selectedKey, currentRecord(selectedKey, { steps, manualSteps: true }));
         writeDay(selectedKey);
         closeSheet(stepsBackdrop);
-        toast("Шаги записаны вручную — Garmin их не перезапишет");
+        toast("Шаги записаны вручную — " + healthSource() + " их не перезапишет");
         render();
       });
 
@@ -3200,7 +3212,7 @@
         }));
         writeDay(selectedKey);
         closeSheet(caloriesBackdrop);
-        toast("Калории записаны вручную — Garmin их не перезапишет");
+        toast("Калории записаны вручную — " + healthSource() + " их не перезапишет");
         render();
       });
 
@@ -3217,7 +3229,7 @@
         }));
         writeDay(selectedKey);
         closeSheet(distanceBackdrop);
-        toast("Дистанция записана вручную — Garmin её не перезапишет");
+        toast("Дистанция записана вручную — " + healthSource() + " её не перезапишет");
         render();
       });
 

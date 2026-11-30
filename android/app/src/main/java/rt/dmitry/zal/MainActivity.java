@@ -30,6 +30,7 @@ public class MainActivity extends ComponentActivity {
     private boolean pageReady;
     private boolean garminReading;
     private boolean healthPromptDone;
+    private boolean healthSetupOpened;
     private boolean exactAlarmAsked;
     private long lastHealthNote;
     private String pendingNotify;
@@ -68,7 +69,8 @@ public class MainActivity extends ComponentActivity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
         webView.addJavascriptInterface(new HealthBridge(), "ZalHealth");
-        webView.addJavascriptInterface(new GarminBridge(), "ZalGarmin");
+        if (samsungHealth()) webView.addJavascriptInterface(new SamsungBridge(), "ZalSamsung");
+        else webView.addJavascriptInterface(new GarminBridge(), "ZalGarmin");
         webView.addJavascriptInterface(new NotifyBridge(), "ZalNotifications");
 
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
@@ -93,7 +95,13 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (pageReady) pullGarminApi();
+        if (!pageReady) return;
+        if (samsungHealth()) HealthReader.pull(this);
+        else pullGarminApi();
+    }
+
+    private boolean samsungHealth() {
+        return getResources().getBoolean(R.bool.samsung_health);
     }
 
     private SharedPreferences garminPrefs() {
@@ -132,6 +140,41 @@ public class MainActivity extends ComponentActivity {
 
     public void markHealthPromptDone() {
         healthPromptDone = true;
+    }
+
+    public boolean isHealthSetupOpened() {
+        return healthSetupOpened;
+    }
+
+    public void markHealthSetupOpened() {
+        healthSetupOpened = true;
+    }
+
+    public void noteSamsungSyncOnce() {
+        SharedPreferences prefs = getSharedPreferences("zal-samsung", MODE_PRIVATE);
+        if (prefs.getBoolean("syncNoted", false)) return;
+        prefs.edit().putBoolean("syncNoted", true).apply();
+        showHealthNote("В Samsung Health включите синхронизацию с Health Connect");
+    }
+
+    public void openHealthConnect(boolean needsInstall) {
+        runOnUiThread(() -> {
+            try {
+                if (needsInstall) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata&url=healthconnect%3A%2F%2Fonboarding")));
+                    return;
+                }
+                Intent settings = new Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS");
+                if (settings.resolveActivity(getPackageManager()) != null) {
+                    startActivity(settings);
+                    return;
+                }
+                Intent samsung = getPackageManager().getLaunchIntentForPackage("com.sec.android.app.shealth");
+                if (samsung != null) startActivity(samsung);
+            } catch (Exception ignored) {
+                // The note already tells the user where to enable sync.
+            }
+        });
     }
 
     public void launchHealthPermission(Set<String> permissions) {
@@ -195,7 +238,17 @@ public class MainActivity extends ComponentActivity {
     private final class HealthBridge {
         @JavascriptInterface
         public void pull() {
-            runOnUiThread(() -> pullGarminApi());
+            runOnUiThread(() -> {
+                if (samsungHealth()) HealthReader.pull(MainActivity.this);
+                else pullGarminApi();
+            });
+        }
+    }
+
+    private final class SamsungBridge {
+        @JavascriptInterface
+        public boolean installed() {
+            return true;
         }
     }
 
