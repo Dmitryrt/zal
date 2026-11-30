@@ -22,6 +22,7 @@
       --line: #3a3a3c;
       --ring: #ff2d55;
       --ring-over: #c2183a;
+      --ring-sleep: #0a84ff;
       --ring-track: #3a3a3c;
     }
 
@@ -357,6 +358,7 @@
 
     .stat-icon.calorie { color: var(--ring); }
     .stat-icon.distance { color: #64d2ff; }
+    .stat-icon.sleep { color: var(--ring-sleep); }
 
     .stat-copy {
       flex: 1;
@@ -385,6 +387,12 @@
 
     .stat-card .value.done { color: var(--ring); }
     .stat-card .value.over { color: var(--ring-over); }
+    .stat-card .value.sleep-done { color: var(--ring-sleep); }
+    .sleep-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
 
     .empty {
       flex: 1;
@@ -1177,6 +1185,17 @@
         </span>
         <span class="value" id="calories-value">0 ккал</span>
       </button>
+      <button class="stat-card" id="sleep-card" type="button">
+        <span class="stat-icon sleep" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5z"/>
+          </svg>
+        </span>
+        <span class="stat-copy">
+          <span class="label" id="sleep-label">Сон</span>
+        </span>
+        <span class="value" id="sleep-value">0 ч / 8 ч</span>
+      </button>
     </div>
 
     <div class="day-workouts hidden" id="day-workouts"></div>
@@ -1199,6 +1218,15 @@
       <div class="settings-panel" id="goal-panel" hidden>
         <input id="goal-input" type="number" min="1000" max="100000" step="500" inputmode="numeric" aria-label="Цель шагов в день">
         <button class="sheet-save" id="goal-save" type="button">Сохранить</button>
+      </div>
+      <button class="settings-link" id="sleep-goal-toggle" type="button" aria-expanded="false" aria-controls="sleep-goal-panel">
+        Цель сна
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 6 6-6 6"/></svg>
+      </button>
+      <div class="settings-panel" id="sleep-goal-panel" hidden>
+        <input id="sleep-goal-input" type="text" inputmode="decimal" lang="ru" maxlength="4" autocomplete="off" aria-label="Цель сна в часах" placeholder="8">
+        <p class="sheet-hint">Часов за ночь</p>
+        <button class="sheet-save" id="sleep-goal-save" type="button">Сохранить</button>
       </div>
       <button class="settings-link" id="measure-open" type="button">
         Замеры тела
@@ -1408,6 +1436,24 @@
     </div>
   </div>
 
+  <div class="backdrop hidden" id="sleep-backdrop">
+    <div class="sheet" role="dialog" aria-labelledby="sleep-title">
+      <div class="grab"></div>
+      <h2 id="sleep-title">Сон</h2>
+      <div class="sleep-fields">
+        <label>
+          Часы
+          <input id="sleep-hours" type="number" min="0" max="24" step="1" inputmode="numeric">
+        </label>
+        <label>
+          Минуты
+          <input id="sleep-minutes" type="number" min="0" max="59" step="1" inputmode="numeric">
+        </label>
+      </div>
+      <button class="sheet-save" id="sleep-save" type="button">Готово</button>
+    </div>
+  </div>
+
   <div class="backdrop hidden" id="workout-backdrop">
     <div class="sheet" role="dialog" aria-labelledby="workout-title">
       <div class="grab"></div>
@@ -1470,6 +1516,7 @@
       const JOURNAL_ID = "zalsteps01";
       const STORAGE_KEY = "zal-journal";
       const DEFAULT_GOAL = 8000;
+      const DEFAULT_SLEEP_MIN = 8 * 60;
       const RING_R = 15.2;
       const RING = 2 * Math.PI * RING_R;
       const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
@@ -1535,6 +1582,14 @@
       const caloriesCard = document.getElementById("calories-card");
       const caloriesInput = document.getElementById("calories-input");
       const caloriesTitle = document.getElementById("calories-title");
+      const sleepCard = document.getElementById("sleep-card");
+      const sleepLabel = document.getElementById("sleep-label");
+      const sleepValue = document.getElementById("sleep-value");
+      const sleepBackdrop = document.getElementById("sleep-backdrop");
+      const sleepTitle = document.getElementById("sleep-title");
+      const sleepHoursInput = document.getElementById("sleep-hours");
+      const sleepMinutesInput = document.getElementById("sleep-minutes");
+      const sleepGoalInput = document.getElementById("sleep-goal-input");
       const emptyBear = document.getElementById("empty-bear");
       const emptyState = document.getElementById("empty-state");
       const catalogEl = document.getElementById("catalog");
@@ -1553,6 +1608,7 @@
       const catalogHint = document.getElementById("catalog-hint");
       let journalId = JOURNAL_ID;
       let stepGoal = DEFAULT_GOAL;
+      let sleepGoalMin = DEFAULT_SLEEP_MIN;
       let days = {};
       let frequentIds = [];
       let pendingFrequent = [];
@@ -1657,6 +1713,28 @@
         return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
       }
 
+      function sleepFor(key) {
+        const n = Number(days[key] && days[key].sleepMin);
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        return Math.min(24 * 60, Math.round(n));
+      }
+
+      function formatSleep(minutes) {
+        const total = Math.max(0, Math.round(minutes));
+        const hours = Math.floor(total / 60);
+        const mins = total % 60;
+        if (hours && mins) return `${hours} ч ${mins} мин`;
+        if (hours) return `${hours} ч`;
+        if (mins) return `${mins} мин`;
+        return "0 ч";
+      }
+
+      function hoursText(minutes) {
+        const hours = minutes / 60;
+        if (Number.isInteger(hours)) return String(hours);
+        return hours.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+      }
+
       function formatKm(meters) {
         return `${(meters / 1000).toFixed(1).replace(".", ",")} км`;
       }
@@ -1668,6 +1746,7 @@
           workouts: workoutsFor(key),
           activeCalories: caloriesFor(key),
           distanceM: distanceFor(key),
+          sleepMin: sleepFor(key),
           manualSteps: row.manualSteps,
           manualCalories: row.manualCalories,
           manualDistance: row.manualDistance,
@@ -1680,13 +1759,14 @@
         const workouts = record.workouts || [];
         const calories = record.activeCalories || 0;
         const distanceM = record.distanceM || 0;
+        const sleepMin = Math.min(24 * 60, Math.round(record.sleepMin || 0));
         const manualSteps = Boolean(record.manualSteps);
         const manualCalories = Boolean(record.manualCalories);
         const manualDistance = Boolean(record.manualDistance);
         const dismissed = Array.isArray(record.dismissedGarmin)
           ? record.dismissedGarmin.map(String).filter(Boolean)
           : [];
-        if (!steps && !workouts.length && !calories && !distanceM && !dismissed.length) {
+        if (!steps && !workouts.length && !calories && !distanceM && !sleepMin && !dismissed.length) {
           delete days[key];
           return;
         }
@@ -1695,6 +1775,7 @@
         if (workouts.length) next.workouts = workouts;
         if (calories) next.activeCalories = calories;
         if (distanceM) next.distanceM = distanceM;
+        if (sleepMin > 0) next.sleepMin = sleepMin;
         if (manualSteps) next.manualSteps = true;
         if (manualCalories) next.manualCalories = true;
         if (manualDistance) next.manualDistance = true;
@@ -1711,6 +1792,11 @@
         if (!stepGoal) return 0;
         const extra = (stepsFor(key) - stepGoal) / stepGoal;
         return extra > 0 ? Math.min(extra, 1) : 0;
+      }
+
+      function sleepProgressFor(key) {
+        if (!sleepGoalMin) return 0;
+        return Math.min(sleepFor(key) / sleepGoalMin, 1);
       }
 
       function idFromUrl() {
@@ -1738,6 +1824,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           journalId,
           stepGoal,
+          sleepGoalMin,
           days,
           frequentIds,
           pendingFrequent,
@@ -2098,6 +2185,8 @@
         if (calories) payload.activeCalories = calories;
         const distanceM = distanceFor(key);
         if (distanceM) payload.distanceM = distanceM;
+        const sleepMin = sleepFor(key);
+        if (sleepMin) payload.sleepMin = sleepMin;
         if (row.manualSteps) payload.manualSteps = true;
         if (row.manualCalories) payload.manualCalories = true;
         if (row.manualDistance) payload.manualDistance = true;
@@ -2123,6 +2212,12 @@
         persistLocal();
         if (!cloudReady || skipCloud) return;
         journalRef().child("settings/stepGoal").set(stepGoal).catch(cloudError);
+      }
+
+      function writeSleepGoal() {
+        persistLocal();
+        if (!cloudReady || skipCloud) return;
+        journalRef().child("settings/sleepGoalMin").set(sleepGoalMin).catch(cloudError);
       }
 
       function writeDay(key) {
@@ -2349,25 +2444,30 @@
           if (!row || !Array.isArray(row.workouts)) return;
           row.workouts = row.workouts.filter((item) => KIND_IDS.has(item.typeId));
           if (!row.workouts.length) delete row.workouts;
-          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
+          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !row.sleepMin && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
             delete days[key];
           }
         });
       }
 
-      function ringSvg(progress, extra) {
+      function ringSvg(progress, extra, sleep) {
         const redOffset = RING * (1 - progress);
         const overOffset = RING * (1 - extra);
+        const sleepOffset = RING * (1 - sleep);
         const red = progress > 0
           ? `<circle cx="20" cy="20" r="${RING_R}" fill="none" stroke="#ff2d55" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${redOffset}" transform="rotate(-90 20 20)"/>`
           : "";
         const over = extra > 0
           ? `<circle cx="20" cy="20" r="${RING_R}" fill="none" stroke="#c2183a" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${overOffset}" transform="rotate(-90 20 20)"/>`
           : "";
+        const blue = sleep > 0
+          ? `<circle cx="20" cy="20" r="${RING_R}" fill="none" stroke="#0a84ff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${sleepOffset}" transform="rotate(-90 20 20)"/>`
+          : "";
         return `<svg viewBox="0 0 40 40" aria-hidden="true">
           <circle cx="20" cy="20" r="${RING_R}" fill="none" stroke="#3a3a3c" stroke-width="2.2"/>
           ${red}
           ${over}
+          ${blue}
         </svg>`;
       }
 
@@ -2470,12 +2570,13 @@
             const labelBits = [`${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`];
             if (key === today) labelBits.push("сегодня");
             if (steps) labelBits.push(`${formatCount(steps)} шагов`);
+            if (sleepFor(key)) labelBits.push(`сон ${formatSleep(sleepFor(key))}`);
             const workoutNames = [...new Set(workoutsFor(key).map((item) => item.name).filter(Boolean))];
             if (workoutNames.length) labelBits.push(workoutNames.join(", "));
             btn.dataset.key = key;
             btn.setAttribute("aria-label", labelBits.join(", "));
             if (marks.length) btn.classList.add("has-marks");
-            btn.innerHTML = ringSvg(progressFor(key), extraFor(key));
+            btn.innerHTML = ringSvg(progressFor(key), extraFor(key), sleepProgressFor(key));
             const num = document.createElement("span");
             num.className = "num";
             if (marks.length) {
@@ -2530,6 +2631,12 @@
           dayHoldsRecord(selectedKey, distanceFor)
         );
         distanceValue.textContent = formatKm(distanceFor(selectedKey));
+        const sleep = sleepFor(selectedKey);
+        sleepLabel.textContent = selectedKey === today
+          ? "Сон сегодня"
+          : `Сон, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`;
+        sleepValue.textContent = `${formatSleep(sleep)} / ${formatSleep(sleepGoalMin)}`;
+        sleepValue.classList.toggle("sleep-done", sleep >= sleepGoalMin && sleepGoalMin > 0);
 
         const workouts = workoutsFor(selectedKey);
         const hasWorkouts = workouts.length > 0;
@@ -2726,6 +2833,9 @@
         skipCloud = true;
         if (value && value.settings && Number(value.settings.stepGoal) > 0) {
           stepGoal = Math.round(Number(value.settings.stepGoal));
+        }
+        if (value && value.settings && Number(value.settings.sleepGoalMin) > 0) {
+          sleepGoalMin = Math.min(24 * 60, Math.round(Number(value.settings.sleepGoalMin)));
         }
         if (value && value.days && typeof value.days === "object") {
           days = value.days;
@@ -3054,9 +3164,9 @@
         journalRef().on("value", (snap) => {
           const value = snap.val();
           if (!value) {
-            if (seedLocal && (stepGoal !== DEFAULT_GOAL || Object.keys(days).length || frequentIds.length || Object.keys(measurements).length || measureMonths.length > 1)) {
+            if (seedLocal && (stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || Object.keys(days).length || frequentIds.length || Object.keys(measurements).length || measureMonths.length > 1)) {
               const payload = {
-                settings: { stepGoal },
+                settings: { stepGoal, sleepGoalMin },
                 days
               };
               if (frequentIds.length) payload.frequentTypes = frequentIds;
@@ -3186,6 +3296,24 @@
       distanceCard.addEventListener("click", () => {
         openDistanceEditor(selectedKey);
       });
+      sleepCard.addEventListener("click", () => {
+        openSleepEditor(selectedKey);
+      });
+
+      function openSleepEditor(key) {
+        selectedKey = key;
+        render();
+        const date = parseKey(selectedKey);
+        const isToday = selectedKey === todayKey();
+        sleepTitle.textContent = isToday
+          ? "Сон сегодня"
+          : `Сон, ${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`;
+        const minutes = sleepFor(selectedKey);
+        sleepHoursInput.value = minutes ? String(Math.floor(minutes / 60)) : "";
+        sleepMinutesInput.value = minutes ? String(minutes % 60) : "";
+        openSheet(sleepBackdrop);
+        requestAnimationFrame(() => sleepHoursInput.focus());
+      }
 
       document.getElementById("steps-save").addEventListener("click", () => {
         const raw = String(stepsInput.value || "").trim();
@@ -3233,6 +3361,23 @@
         writeDay(selectedKey);
         closeSheet(distanceBackdrop);
         toast("Дистанция записана вручную — " + healthSource() + " её не перезапишет");
+        render();
+      });
+
+      document.getElementById("sleep-save").addEventListener("click", () => {
+        const hoursRaw = String(sleepHoursInput.value || "").trim();
+        const minutesRaw = String(sleepMinutesInput.value || "").trim();
+        const hours = hoursRaw === "" ? 0 : Number(hoursRaw);
+        const minutes = minutesRaw === "" ? 0 : Number(minutesRaw);
+        const total = hours * 60 + minutes;
+        if (!Number.isFinite(hours) || !Number.isFinite(minutes) || hours < 0 || minutes < 0 || minutes > 59 || total > 24 * 60 || !Number.isInteger(hours) || !Number.isInteger(minutes)) {
+          toast("Сон — часы и минуты, не больше 24 часов");
+          return;
+        }
+        stampDay(selectedKey, currentRecord(selectedKey, { sleepMin: total }));
+        writeDay(selectedKey);
+        closeSheet(sleepBackdrop);
+        toast(total ? "Сон записан" : "Сон очищен");
         render();
       });
 
@@ -3655,6 +3800,8 @@
 
       const goalToggle = document.getElementById("goal-toggle");
       const goalPanel = document.getElementById("goal-panel");
+      const sleepGoalToggle = document.getElementById("sleep-goal-toggle");
+      const sleepGoalPanel = document.getElementById("sleep-goal-panel");
 
       function setGoalOpen(open) {
         goalPanel.hidden = !open;
@@ -3666,6 +3813,18 @@
         const open = goalPanel.hidden;
         if (open) goalInput.value = String(stepGoal);
         setGoalOpen(open);
+      });
+
+      function setSleepGoalOpen(open) {
+        sleepGoalPanel.hidden = !open;
+        sleepGoalToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) sleepGoalInput.focus();
+      }
+
+      sleepGoalToggle.addEventListener("click", () => {
+        const open = sleepGoalPanel.hidden;
+        if (open) sleepGoalInput.value = hoursText(sleepGoalMin);
+        setSleepGoalOpen(open);
       });
 
       const garminToggle = document.getElementById("garmin-toggle");
@@ -3719,6 +3878,8 @@
       document.getElementById("settings-btn").addEventListener("click", () => {
         goalInput.value = String(stepGoal);
         setGoalOpen(false);
+        sleepGoalInput.value = hoursText(sleepGoalMin);
+        setSleepGoalOpen(false);
         garminPanel.hidden = true;
         garminToggle.setAttribute("aria-expanded", "false");
         refreshGarminRow();
@@ -3737,6 +3898,18 @@
         render();
       });
 
+      document.getElementById("sleep-goal-save").addEventListener("click", () => {
+        const n = Number(String(sleepGoalInput.value || "").trim().replace(",", "."));
+        if (!Number.isFinite(n) || n < 1 || n > 14) {
+          toast("Цель сна — от 1 до 14 часов");
+          return;
+        }
+        sleepGoalMin = Math.round(n * 60);
+        writeSleepGoal();
+        closeSheet(settingsBackdrop);
+        render();
+      });
+
       settingsBackdrop.addEventListener("click", (event) => {
         if (event.target === settingsBackdrop) closeSheet(settingsBackdrop);
       });
@@ -3748,6 +3921,9 @@
       });
       distanceBackdrop.addEventListener("click", (event) => {
         if (event.target === distanceBackdrop) closeSheet(distanceBackdrop);
+      });
+      sleepBackdrop.addEventListener("click", (event) => {
+        if (event.target === sleepBackdrop) closeSheet(sleepBackdrop);
       });
       workoutBackdrop.addEventListener("click", (event) => {
         if (event.target === workoutBackdrop) closeSheet(workoutBackdrop);
@@ -3873,6 +4049,10 @@
           closeSheet(distanceBackdrop);
           return;
         }
+        if (!sleepBackdrop.classList.contains("hidden")) {
+          closeSheet(sleepBackdrop);
+          return;
+        }
         if (!workoutBackdrop.classList.contains("hidden")) closeSheet(workoutBackdrop);
       });
 
@@ -3888,9 +4068,19 @@
       distanceInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") document.getElementById("distance-save").click();
       });
+      sleepHoursInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("sleep-save").click();
+      });
+      sleepMinutesInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("sleep-save").click();
+      });
+      sleepGoalInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("sleep-goal-save").click();
+      });
       const stored = loadStored();
       journalId = idFromUrl();
       if (typeof stored.stepGoal === "number" && stored.stepGoal > 0) stepGoal = stored.stepGoal;
+      if (typeof stored.sleepGoalMin === "number" && stored.sleepGoalMin > 0) sleepGoalMin = Math.min(24 * 60, Math.round(stored.sleepGoalMin));
       if (stored.days && typeof stored.days === "object") days = stored.days;
       if (stored.exercises) exercises = normalizeExercises(stored.exercises);
       if (stored.measurements) measurements = normalizeMeasurements(stored.measurements);
@@ -3907,7 +4097,7 @@
         pendingFrequent = [];
         cleanDayWorkouts();
       }
-      seedLocal = Boolean(Object.keys(days).length || stepGoal !== DEFAULT_GOAL || frequentIds.length || exercises.length || Object.keys(measurements).length || measureMonths.length > 1);
+      seedLocal = Boolean(Object.keys(days).length || stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || frequentIds.length || exercises.length || Object.keys(measurements).length || measureMonths.length > 1);
       persistLocal();
       render();
       window.addEventListener("resize", fitMascot);
