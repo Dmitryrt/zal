@@ -61,6 +61,7 @@ object HealthReader {
         ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING to "gym",
         ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING to "gym",
         ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS to "bars",
+        ExerciseSessionRecord.EXERCISE_TYPE_MARTIAL_ARTS to "wrestling",
         ExerciseSessionRecord.EXERCISE_TYPE_PADDLING to "sup",
         ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL to "cardio",
         ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING to "cardio",

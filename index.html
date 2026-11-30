@@ -1491,6 +1491,9 @@
         { id: "walk", name: "Ходьба", image: "./kind-walk.jpg?v=1", mascot: "./mascot-walk.jpg?v=1" },
         { id: "beer", name: "Пивасик", image: "./kind-beer.jpg?v=1", mascot: "./mascot-beer.jpg?v=1" }
       ];
+      if (window.ZalSamsung) {
+        KINDS.push({ id: "wrestling", name: "Борьба", image: "./kind-wrestling.jpg?v=1", mascot: "./mascot-wrestling.jpg?v=1" });
+      }
       const KIND_IDS = new Set(KINDS.map((row) => row.id));
 
       const firebaseConfig = {
