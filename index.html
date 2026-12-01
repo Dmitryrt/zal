@@ -356,8 +356,6 @@
       flex-shrink: 0;
     }
 
-    .stat-icon.calorie { color: var(--ring); }
-    .stat-icon.distance { color: #64d2ff; }
     .stat-icon.sleep { color: var(--ring-sleep); }
 
     .stat-copy {
@@ -1161,30 +1159,6 @@
         </span>
         <span class="value" id="steps-value">0 / 8 000</span>
       </button>
-      <button class="stat-card" id="distance-card" type="button">
-        <span class="stat-icon distance" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="6" cy="19" r="2.5"/>
-            <path d="M8.6 19h8.1a3.3 3.3 0 1 0 0-6.6H8.2a3.3 3.3 0 1 1 0-6.6H15"/>
-            <circle cx="18" cy="5" r="2.5"/>
-          </svg>
-        </span>
-        <span class="stat-copy">
-          <span class="label" id="distance-label">Дистанция</span>
-        </span>
-        <span class="value" id="distance-value">0,0 км</span>
-      </button>
-      <button class="stat-card" id="calories-card" type="button">
-        <span class="stat-icon calorie" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M13.2 2.4c.2 2.4 1.7 4.1 3.2 6.1 1.4 1.8 2.6 3.5 2.6 5.8a7 7 0 1 1-14 0c0-2.6 1.6-4.8 3.2-7 1.5-2 2.8-3.7 3.4-4.9.4 1.4 1.1 2.6 1.6 3.8Z"/>
-          </svg>
-        </span>
-        <span class="stat-copy">
-          <span class="label" id="calories-label">Активные калории</span>
-        </span>
-        <span class="value" id="calories-value">0 ккал</span>
-      </button>
       <button class="stat-card" id="sleep-card" type="button">
         <span class="stat-icon sleep" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -1410,32 +1384,6 @@
     </div>
   </div>
 
-  <div class="backdrop hidden" id="distance-backdrop">
-    <div class="sheet" role="dialog" aria-labelledby="distance-title">
-      <div class="grab"></div>
-      <h2 id="distance-title">Дистанция</h2>
-      <label>
-        Километры за выбранный день
-        <input id="distance-input" type="number" min="0" max="200" step="0.1" inputmode="decimal">
-      </label>
-      <p class="sheet-hint">После «Готово» Garmin дистанцию за этот день больше не перезапишет.</p>
-      <button class="sheet-save" id="distance-save" type="button">Готово</button>
-    </div>
-  </div>
-
-  <div class="backdrop hidden" id="calories-backdrop">
-    <div class="sheet" role="dialog" aria-labelledby="calories-title">
-      <div class="grab"></div>
-      <h2 id="calories-title">Активные калории</h2>
-      <label>
-        За выбранный день
-        <input id="calories-input" type="number" min="0" max="20000" step="10" inputmode="numeric">
-      </label>
-      <p class="sheet-hint">После «Готово» Garmin калории за этот день больше не перезапишет.</p>
-      <button class="sheet-save" id="calories-save" type="button">Готово</button>
-    </div>
-  </div>
-
   <div class="backdrop hidden" id="sleep-backdrop">
     <div class="sheet" role="dialog" aria-labelledby="sleep-title">
       <div class="grab"></div>
@@ -1561,27 +1509,15 @@
       const stepsCard = document.getElementById("steps-card");
       const stepsLabel = document.getElementById("steps-label");
       const stepsValue = document.getElementById("steps-value");
-      const caloriesLabel = document.getElementById("calories-label");
-      const caloriesValue = document.getElementById("calories-value");
-      const distanceCard = document.getElementById("distance-card");
-      const distanceLabel = document.getElementById("distance-label");
-      const distanceValue = document.getElementById("distance-value");
-      const distanceBackdrop = document.getElementById("distance-backdrop");
-      const distanceInput = document.getElementById("distance-input");
-      const distanceTitle = document.getElementById("distance-title");
       const toastEl = document.getElementById("toast");
       const settingsBackdrop = document.getElementById("settings-backdrop");
       const stepsBackdrop = document.getElementById("steps-backdrop");
-      const caloriesBackdrop = document.getElementById("calories-backdrop");
       const workoutBackdrop = document.getElementById("workout-backdrop");
       const workoutTitle = document.getElementById("workout-title");
       const workoutStats = document.getElementById("workout-stats");
       const goalInput = document.getElementById("goal-input");
       const stepsInput = document.getElementById("steps-input");
       const stepsTitle = document.getElementById("steps-title");
-      const caloriesCard = document.getElementById("calories-card");
-      const caloriesInput = document.getElementById("calories-input");
-      const caloriesTitle = document.getElementById("calories-title");
       const sleepCard = document.getElementById("sleep-card");
       const sleepLabel = document.getElementById("sleep-label");
       const sleepValue = document.getElementById("sleep-value");
@@ -2527,33 +2463,6 @@
         requestAnimationFrame(() => stepsInput.focus());
       }
 
-      function openCaloriesEditor(key) {
-        selectedKey = key;
-        render();
-        const date = parseKey(selectedKey);
-        const isToday = selectedKey === todayKey();
-        caloriesTitle.textContent = isToday
-          ? "Активные калории сегодня"
-          : `Активные калории, ${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`;
-        caloriesInput.value = caloriesFor(selectedKey) || "";
-        openSheet(caloriesBackdrop);
-        requestAnimationFrame(() => caloriesInput.focus());
-      }
-
-      function openDistanceEditor(key) {
-        selectedKey = key;
-        render();
-        const date = parseKey(selectedKey);
-        const isToday = selectedKey === todayKey();
-        distanceTitle.textContent = isToday
-          ? "Дистанция сегодня"
-          : `Дистанция, ${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`;
-        const km = distanceFor(selectedKey) / 1000;
-        distanceInput.value = km ? String(Math.round(km * 10) / 10) : "";
-        openSheet(distanceBackdrop);
-        requestAnimationFrame(() => distanceInput.focus());
-      }
-
       function render() {
         const selected = parseKey(selectedKey);
         const today = todayKey();
@@ -2625,22 +2534,6 @@
         stepsValue.textContent = `${formatCount(steps)} / ${formatCount(stepGoal)}`;
         stepsValue.classList.toggle("done", done && !over);
         stepsValue.classList.toggle("over", over);
-        labelWithRecord(
-          caloriesLabel,
-          selectedKey === today
-            ? "Активные калории"
-            : `Активные калории, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`,
-          dayHoldsRecord(selectedKey, caloriesFor)
-        );
-        caloriesValue.textContent = `${formatCount(caloriesFor(selectedKey))} ккал`;
-        labelWithRecord(
-          distanceLabel,
-          selectedKey === today
-            ? "Дистанция"
-            : `Дистанция, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`,
-          dayHoldsRecord(selectedKey, distanceFor)
-        );
-        distanceValue.textContent = formatKm(distanceFor(selectedKey));
         const sleep = sleepFor(selectedKey);
         sleepLabel.textContent = selectedKey === today
           ? "Сон сегодня"
@@ -3309,12 +3202,6 @@
       stepsCard.addEventListener("click", () => {
         openStepsEditor(selectedKey);
       });
-      caloriesCard.addEventListener("click", () => {
-        openCaloriesEditor(selectedKey);
-      });
-      distanceCard.addEventListener("click", () => {
-        openDistanceEditor(selectedKey);
-      });
       sleepCard.addEventListener("click", () => {
         openSleepEditor(selectedKey);
       });
@@ -3346,40 +3233,6 @@
         writeDay(selectedKey);
         closeSheet(stepsBackdrop);
         toast("Шаги записаны вручную — " + healthSource() + " их не перезапишет");
-        render();
-      });
-
-      document.getElementById("calories-save").addEventListener("click", () => {
-        const raw = String(caloriesInput.value || "").trim();
-        const n = raw === "" ? 0 : Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > 20000) {
-          toast("Введите калории от 0 до 20 000");
-          return;
-        }
-        stampDay(selectedKey, currentRecord(selectedKey, {
-          activeCalories: Math.round(n),
-          manualCalories: true
-        }));
-        writeDay(selectedKey);
-        closeSheet(caloriesBackdrop);
-        toast("Калории записаны вручную — " + healthSource() + " их не перезапишет");
-        render();
-      });
-
-      document.getElementById("distance-save").addEventListener("click", () => {
-        const raw = String(distanceInput.value || "").trim().replace(",", ".");
-        const n = raw === "" ? 0 : Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > 200) {
-          toast("Введите километры от 0 до 200");
-          return;
-        }
-        stampDay(selectedKey, currentRecord(selectedKey, {
-          distanceM: Math.round(n * 1000),
-          manualDistance: true
-        }));
-        writeDay(selectedKey);
-        closeSheet(distanceBackdrop);
-        toast("Дистанция записана вручную — " + healthSource() + " её не перезапишет");
         render();
       });
 
@@ -3935,12 +3788,6 @@
       stepsBackdrop.addEventListener("click", (event) => {
         if (event.target === stepsBackdrop) closeSheet(stepsBackdrop);
       });
-      caloriesBackdrop.addEventListener("click", (event) => {
-        if (event.target === caloriesBackdrop) closeSheet(caloriesBackdrop);
-      });
-      distanceBackdrop.addEventListener("click", (event) => {
-        if (event.target === distanceBackdrop) closeSheet(distanceBackdrop);
-      });
       sleepBackdrop.addEventListener("click", (event) => {
         if (event.target === sleepBackdrop) closeSheet(sleepBackdrop);
       });
@@ -4060,14 +3907,6 @@
           closeSheet(catalogEl);
           return;
         }
-        if (!caloriesBackdrop.classList.contains("hidden")) {
-          closeSheet(caloriesBackdrop);
-          return;
-        }
-        if (!distanceBackdrop.classList.contains("hidden")) {
-          closeSheet(distanceBackdrop);
-          return;
-        }
         if (!sleepBackdrop.classList.contains("hidden")) {
           closeSheet(sleepBackdrop);
           return;
@@ -4080,12 +3919,6 @@
       });
       stepsInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") document.getElementById("steps-save").click();
-      });
-      caloriesInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") document.getElementById("calories-save").click();
-      });
-      distanceInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") document.getElementById("distance-save").click();
       });
       sleepHoursInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") document.getElementById("sleep-save").click();
