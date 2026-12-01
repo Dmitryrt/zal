@@ -8,6 +8,7 @@ import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -37,6 +38,7 @@ object HealthReader {
     private val heartPermission = HealthPermission.getReadPermission(HeartRateRecord::class)
     private val speedPermission = HealthPermission.getReadPermission(SpeedRecord::class)
     private val elevationPermission = HealthPermission.getReadPermission(ElevationGainedRecord::class)
+    private val sleepPermission = HealthPermission.getReadPermission(SleepSessionRecord::class)
 
     @JvmField
     val permissions: Set<String> = setOf(
@@ -46,7 +48,8 @@ object HealthReader {
         exercisePermission,
         heartPermission,
         speedPermission,
-        elevationPermission
+        elevationPermission,
+        sleepPermission
     )
 
     private val kinds = mapOf(
@@ -135,6 +138,10 @@ object HealthReader {
         if (granted.contains(caloriesPermission)) {
             putDaily(readAll(client, ActiveCaloriesBurnedRecord::class, start, end), zone, ::day, "activeCalories", 1.0..20000.0, { it.energy.inKilocalories }, { it.startTime to it.endTime }, { it.metadata.dataOrigin.packageName })
         }
+        if (granted.contains(sleepPermission)) {
+            val sleepStart = today.minusDays(28).atStartOfDay(zone).toInstant()
+            putSleep(readAll(client, SleepSessionRecord::class, sleepStart, end), zone, today, ::day)
+        }
 
         val activities = JSONArray()
         if (granted.contains(exercisePermission)) {
@@ -159,6 +166,56 @@ object HealthReader {
             .put("days", daysJson)
             .put("activities", activities)
             .toString()
+    }
+
+    private fun putSleep(
+        sessions: List<SleepSessionRecord>,
+        zone: ZoneId,
+        today: LocalDate,
+        day: (LocalDate) -> JSONObject
+    ) {
+        val earliest = today.minusDays(27)
+        val byOrigin = HashMap<Pair<LocalDate, String>, Int>()
+        sessions.forEach { session ->
+            val minutes = asleepMinutes(session)
+            if (minutes <= 0) return@forEach
+            val wake = if (session.endZoneOffset != null) {
+                session.endTime.atOffset(session.endZoneOffset).toLocalDate()
+            } else {
+                session.endTime.atZone(zone).toLocalDate()
+            }
+            if (wake.isBefore(earliest) || wake.isAfter(today)) return@forEach
+            val origin = session.metadata.dataOrigin.packageName.ifEmpty { "unknown" }
+            val bucket = wake to origin
+            byOrigin[bucket] = (byOrigin[bucket] ?: 0) + minutes
+        }
+        val best = HashMap<LocalDate, Int>()
+        byOrigin.forEach { (bucket, minutes) ->
+            val current = best[bucket.first]
+            if (current == null || minutes > current) best[bucket.first] = minutes
+        }
+        best.forEach { (date, minutes) ->
+            val capped = minutes.coerceIn(1, 24 * 60)
+            day(date).put("sleepMin", capped)
+        }
+    }
+
+    private fun asleepMinutes(session: SleepSessionRecord): Int {
+        val stages = session.stages
+        val asleep = stages.filter { stage ->
+            stage.stage == SleepSessionRecord.STAGE_TYPE_SLEEPING ||
+                stage.stage == SleepSessionRecord.STAGE_TYPE_LIGHT ||
+                stage.stage == SleepSessionRecord.STAGE_TYPE_DEEP ||
+                stage.stage == SleepSessionRecord.STAGE_TYPE_REM
+        }
+        val seconds = if (asleep.isNotEmpty()) {
+            asleep.sumOf { stage -> ChronoUnit.SECONDS.between(stage.startTime, stage.endTime).coerceAtLeast(0) }
+        } else if (stages.isEmpty() || stages.all { it.stage == SleepSessionRecord.STAGE_TYPE_UNKNOWN }) {
+            ChronoUnit.SECONDS.between(session.startTime, session.endTime).coerceAtLeast(0)
+        } else {
+            0L
+        }
+        return (seconds / 60.0).roundToInt().coerceIn(0, 24 * 60)
     }
 
     private fun <T> putDaily(

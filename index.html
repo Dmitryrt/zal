@@ -1750,6 +1750,7 @@
           manualSteps: row.manualSteps,
           manualCalories: row.manualCalories,
           manualDistance: row.manualDistance,
+          manualSleep: row.manualSleep,
           dismissedGarmin: Array.isArray(row.dismissedGarmin) ? row.dismissedGarmin : []
         }, extra || {});
       }
@@ -1763,6 +1764,7 @@
         const manualSteps = Boolean(record.manualSteps);
         const manualCalories = Boolean(record.manualCalories);
         const manualDistance = Boolean(record.manualDistance);
+        const manualSleep = Boolean(record.manualSleep);
         const dismissed = Array.isArray(record.dismissedGarmin)
           ? record.dismissedGarmin.map(String).filter(Boolean)
           : [];
@@ -1779,6 +1781,7 @@
         if (manualSteps) next.manualSteps = true;
         if (manualCalories) next.manualCalories = true;
         if (manualDistance) next.manualDistance = true;
+        if (manualSleep) next.manualSleep = true;
         if (dismissed.length) next.dismissedGarmin = dismissed;
         days[key] = next;
       }
@@ -2190,6 +2193,7 @@
         if (row.manualSteps) payload.manualSteps = true;
         if (row.manualCalories) payload.manualCalories = true;
         if (row.manualDistance) payload.manualDistance = true;
+        if (row.manualSleep) payload.manualSleep = true;
         if (Array.isArray(row.dismissedGarmin) && row.dismissedGarmin.length) {
           payload.dismissedGarmin = row.dismissedGarmin;
         }
@@ -2878,7 +2882,8 @@
           return {
             steps: Number(value.steps),
             activeCalories: Number(value.activeCalories),
-            distanceM: Number(value.distanceM)
+            distanceM: Number(value.distanceM),
+            sleepMin: Number(value.sleepMin)
           };
         }
         return {};
@@ -2896,11 +2901,14 @@
           let steps = stepsFor(key);
           let calories = caloriesFor(key);
           let distanceM = distanceFor(key);
+          let sleepMin = sleepFor(key);
           let manualSteps = row.manualSteps;
           let manualCalories = row.manualCalories;
+          let manualSleep = row.manualSleep;
           const incomingSteps = Number(incoming.steps);
           const incomingCalories = Number(incoming.activeCalories);
           const incomingDistance = Number(incoming.distanceM);
+          const incomingSleep = Number(incoming.sleepMin);
           if (onPhone() && manualSteps && incomingSteps > 0 && steps > incomingSteps * 3) manualSteps = false;
           if (onPhone() && manualCalories && incomingCalories > 0 && calories > incomingCalories * 3) manualCalories = false;
           if (!manualSteps && Number.isFinite(incomingSteps) && incomingSteps >= 0 && incomingSteps <= 200000) {
@@ -2909,18 +2917,23 @@
           if (!manualCalories && Number.isFinite(incomingCalories) && incomingCalories >= 0 && incomingCalories <= 20000) {
             calories = Math.round(incomingCalories);
           }
-          if (!row.manualDistance && Number.isFinite(incomingDistance) && incomingDistance >= 0 && incomingDistance <= 200000) {
+          if (!row.manualDistance && Number.isFinite(incomingDistance) && incomingDistance > 0 && incomingDistance <= 200000) {
             distanceM = Math.round(incomingDistance);
           }
-          if (steps === stepsFor(key) && calories === caloriesFor(key) && distanceM === distanceFor(key) && manualSteps === row.manualSteps && manualCalories === row.manualCalories) return;
+          if (!manualSleep && Number.isFinite(incomingSleep) && incomingSleep > 0 && incomingSleep <= 24 * 60) {
+            sleepMin = Math.round(incomingSleep);
+          }
+          if (steps === stepsFor(key) && calories === caloriesFor(key) && distanceM === distanceFor(key) && sleepMin === sleepFor(key) && manualSteps === row.manualSteps && manualCalories === row.manualCalories && manualSleep === row.manualSleep) return;
           stampDay(key, {
             steps,
             workouts,
             activeCalories: calories,
             distanceM,
+            sleepMin,
             manualSteps,
             manualCalories,
             manualDistance: row.manualDistance,
+            manualSleep,
             dismissedGarmin: row.dismissedGarmin
           });
           changedKeys.push(key);
@@ -3380,10 +3393,10 @@
           toast("Сон — часы и минуты, не больше 24 часов");
           return;
         }
-        stampDay(selectedKey, currentRecord(selectedKey, { sleepMin: total }));
+        stampDay(selectedKey, currentRecord(selectedKey, { sleepMin: total, manualSleep: total > 0 }));
         writeDay(selectedKey);
         closeSheet(sleepBackdrop);
-        toast(total ? "Сон записан" : "Сон очищен");
+        toast(total ? "Сон записан вручную — " + healthSource() + " его не перезапишет" : "Сон очищен");
         render();
       });
 

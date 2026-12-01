@@ -17,7 +17,7 @@ public class HealthRationaleActivity extends Activity {
         text.setPadding(pad, pad * 2, pad, pad);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         String source = getResources().getBoolean(R.bool.samsung_health) ? "Samsung Health" : "Health Connect";
-        text.setText("«Зал» читает из " + source + " шаги, дистанцию, активные калории и тренировки, чтобы заполнить журнал. Цифры остаются в журнале на этом телефоне.");
+        text.setText("«Зал» читает из " + source + " шаги, дистанцию, сон, активные калории и тренировки, чтобы заполнить журнал. Цифры остаются в журнале на этом телефоне.");
         setContentView(text);
     }
 }
