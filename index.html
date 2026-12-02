@@ -4035,39 +4035,56 @@
         const item = workoutsFor(selectedKey).find((entry) => entry.id === row.dataset.id);
         if (item) openWorkout(item);
       });
-      document.addEventListener("keydown", (event) => {
-        if (event.key !== "Escape") return;
+      function goBack() {
         if (!notifyScreen.classList.contains("hidden")) {
           closeSheet(notifyScreen);
-          return;
+          return true;
         }
         if (!measureScreen.classList.contains("hidden")) {
           flushMeasures();
           closeSheet(measureScreen);
-          return;
+          return true;
         }
         if (!pickerEl.classList.contains("hidden")) {
           closeSheet(pickerEl);
-          return;
+          return true;
         }
         if (!recordChartEl.classList.contains("hidden")) {
           closeSheet(recordChartEl);
-          return;
+          return true;
         }
         if (!recordsEl.classList.contains("hidden")) {
           closeSheet(recordsEl);
-          return;
+          return true;
         }
         if (!catalogEl.classList.contains("hidden")) {
-          closeSheet(pickerEl);
           closeSheet(catalogEl);
-          return;
+          return true;
         }
         if (!sleepBackdrop.classList.contains("hidden")) {
           closeSheet(sleepBackdrop);
-          return;
+          return true;
         }
-        if (!workoutBackdrop.classList.contains("hidden")) closeSheet(workoutBackdrop);
+        if (!stepsBackdrop.classList.contains("hidden")) {
+          closeSheet(stepsBackdrop);
+          return true;
+        }
+        if (!workoutBackdrop.classList.contains("hidden")) {
+          closeSheet(workoutBackdrop);
+          return true;
+        }
+        if (!settingsBackdrop.classList.contains("hidden")) {
+          closeSheet(settingsBackdrop);
+          return true;
+        }
+        return false;
+      }
+
+      window.zalGoBack = goBack;
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        goBack();
       });
 
       goalInput.addEventListener("keydown", (event) => {
