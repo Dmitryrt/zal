@@ -91,7 +91,7 @@ public class MainActivity extends ComponentActivity {
             }
         });
         webView.setBackgroundColor(Color.BLACK);
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html?v=13");
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html?v=14");
     }
 
     @Override
