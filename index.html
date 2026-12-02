@@ -357,6 +357,7 @@
     }
 
     .stat-icon.sleep { color: var(--ring-sleep); }
+    .stat-icon.water { color: #64d2ff; }
 
     .stat-copy {
       flex: 1;
@@ -386,6 +387,7 @@
     .stat-card .value.done { color: var(--ring); }
     .stat-card .value.over { color: var(--ring-over); }
     .stat-card .value.sleep-done { color: var(--ring-sleep); }
+    .stat-card .value.water-done { color: #64d2ff; }
     .sleep-fields {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1170,6 +1172,17 @@
         </span>
         <span class="value" id="sleep-value">0 ч / 8 ч</span>
       </button>
+      <button class="stat-card" id="water-card" type="button">
+        <span class="stat-icon water" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>
+          </svg>
+        </span>
+        <span class="stat-copy">
+          <span class="label" id="water-label">Вода</span>
+        </span>
+        <span class="value" id="water-value">0 мл / 2 000 мл</span>
+      </button>
     </div>
 
     <div class="day-workouts hidden" id="day-workouts"></div>
@@ -1201,6 +1214,19 @@
         <input id="sleep-goal-input" type="text" inputmode="decimal" lang="ru" maxlength="4" autocomplete="off" aria-label="Цель сна в часах" placeholder="8">
         <p class="sheet-hint">Часов за ночь</p>
         <button class="sheet-save" id="sleep-goal-save" type="button">Сохранить</button>
+      </div>
+      <button class="settings-link" id="water-toggle" type="button" aria-expanded="false" aria-controls="water-panel">
+        Вода
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 6 6-6 6"/></svg>
+      </button>
+      <div class="settings-panel" id="water-panel" hidden>
+        <label class="notify-field">В день, мл
+          <input id="water-goal-input" type="number" min="100" max="10000" step="100" inputmode="numeric" aria-label="Количество воды в день">
+        </label>
+        <label class="notify-field">Стакан, мл
+          <input id="water-glass-input" type="number" min="50" max="1000" step="50" inputmode="numeric" aria-label="Объём стакана">
+        </label>
+        <button class="sheet-save" id="water-save" type="button">Сохранить</button>
       </div>
       <button class="settings-link" id="measure-open" type="button">
         Замеры тела
@@ -1465,6 +1491,8 @@
       const STORAGE_KEY = "zal-journal";
       const DEFAULT_GOAL = 8000;
       const DEFAULT_SLEEP_MIN = 8 * 60;
+      const DEFAULT_WATER_ML = 2000;
+      const DEFAULT_GLASS_ML = 100;
       const RING_R = 15.2;
       const RING = 2 * Math.PI * RING_R;
       const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
@@ -1530,6 +1558,11 @@
       const sleepHoursInput = document.getElementById("sleep-hours");
       const sleepMinutesInput = document.getElementById("sleep-minutes");
       const sleepGoalInput = document.getElementById("sleep-goal-input");
+      const waterCard = document.getElementById("water-card");
+      const waterLabel = document.getElementById("water-label");
+      const waterValue = document.getElementById("water-value");
+      const waterGoalInput = document.getElementById("water-goal-input");
+      const waterGlassInput = document.getElementById("water-glass-input");
       const emptyBear = document.getElementById("empty-bear");
       const emptyState = document.getElementById("empty-state");
       const catalogEl = document.getElementById("catalog");
@@ -1549,6 +1582,8 @@
       let journalId = JOURNAL_ID;
       let stepGoal = DEFAULT_GOAL;
       let sleepGoalMin = DEFAULT_SLEEP_MIN;
+      let waterGoalMl = DEFAULT_WATER_ML;
+      let glassMl = DEFAULT_GLASS_ML;
       let days = {};
       let frequentIds = [];
       let pendingFrequent = [];
@@ -1659,6 +1694,16 @@
         return Math.min(24 * 60, Math.round(n));
       }
 
+      function waterFor(key) {
+        const n = Number(days[key] && days[key].waterMl);
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        return Math.min(20000, Math.round(n));
+      }
+
+      function formatWater(ml) {
+        return `${formatCount(ml)} мл`;
+      }
+
       function formatSleep(minutes) {
         const total = Math.max(0, Math.round(minutes));
         const hours = Math.floor(total / 60);
@@ -1687,6 +1732,7 @@
           activeCalories: caloriesFor(key),
           distanceM: distanceFor(key),
           sleepMin: sleepFor(key),
+          waterMl: waterFor(key),
           manualSteps: row.manualSteps,
           manualCalories: row.manualCalories,
           manualDistance: row.manualDistance,
@@ -1701,6 +1747,7 @@
         const calories = record.activeCalories || 0;
         const distanceM = record.distanceM || 0;
         const sleepMin = Math.min(24 * 60, Math.round(record.sleepMin || 0));
+        const waterMl = Math.min(20000, Math.round(record.waterMl || 0));
         const manualSteps = Boolean(record.manualSteps);
         const manualCalories = Boolean(record.manualCalories);
         const manualDistance = Boolean(record.manualDistance);
@@ -1708,7 +1755,7 @@
         const dismissed = Array.isArray(record.dismissedGarmin)
           ? record.dismissedGarmin.map(String).filter(Boolean)
           : [];
-        if (!steps && !workouts.length && !calories && !distanceM && !sleepMin && !dismissed.length) {
+        if (!steps && !workouts.length && !calories && !distanceM && !sleepMin && !waterMl && !dismissed.length) {
           delete days[key];
           return;
         }
@@ -1718,6 +1765,7 @@
         if (calories) next.activeCalories = calories;
         if (distanceM) next.distanceM = distanceM;
         if (sleepMin > 0) next.sleepMin = sleepMin;
+        if (waterMl > 0) next.waterMl = waterMl;
         if (manualSteps) next.manualSteps = true;
         if (manualCalories) next.manualCalories = true;
         if (manualDistance) next.manualDistance = true;
@@ -1768,6 +1816,8 @@
           journalId,
           stepGoal,
           sleepGoalMin,
+          waterGoalMl,
+          glassMl,
           days,
           frequentIds,
           pendingFrequent,
@@ -2130,6 +2180,8 @@
         if (distanceM) payload.distanceM = distanceM;
         const sleepMin = sleepFor(key);
         if (sleepMin) payload.sleepMin = sleepMin;
+        const waterMl = waterFor(key);
+        if (waterMl) payload.waterMl = waterMl;
         if (row.manualSteps) payload.manualSteps = true;
         if (row.manualCalories) payload.manualCalories = true;
         if (row.manualDistance) payload.manualDistance = true;
@@ -2162,6 +2214,12 @@
         persistLocal();
         if (!cloudReady || skipCloud) return;
         journalRef().child("settings/sleepGoalMin").set(sleepGoalMin).catch(cloudError);
+      }
+
+      function writeWaterSettings() {
+        persistLocal();
+        if (!cloudReady || skipCloud) return;
+        journalRef().child("settings").update({ waterGoalMl, glassMl }).catch(cloudError);
       }
 
       function writeDay(key) {
@@ -2388,7 +2446,7 @@
           if (!row || !Array.isArray(row.workouts)) return;
           row.workouts = row.workouts.filter((item) => KIND_IDS.has(item.typeId));
           if (!row.workouts.length) delete row.workouts;
-          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !row.sleepMin && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
+          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !row.sleepMin && !row.waterMl && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
             delete days[key];
           }
         });
@@ -2494,6 +2552,7 @@
             if (key === today) labelBits.push("сегодня");
             if (steps) labelBits.push(`${formatCount(steps)} шагов`);
             if (sleepFor(key)) labelBits.push(`сон ${formatSleep(sleepFor(key))}`);
+            if (waterFor(key)) labelBits.push(`вода ${formatWater(waterFor(key))}`);
             const workoutNames = [...new Set(workoutsFor(key).map((item) => item.name).filter(Boolean))];
             if (workoutNames.length) labelBits.push(workoutNames.join(", "));
             btn.dataset.key = key;
@@ -2544,6 +2603,12 @@
           : `Сон, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`;
         sleepValue.textContent = `${formatSleep(sleep)} / ${formatSleep(sleepGoalMin)}`;
         sleepValue.classList.toggle("sleep-done", sleep >= sleepGoalMin && sleepGoalMin > 0);
+        const water = waterFor(selectedKey);
+        waterLabel.textContent = selectedKey === today
+          ? "Вода сегодня"
+          : `Вода, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`;
+        waterValue.textContent = `${formatWater(water)} / ${formatWater(waterGoalMl)}`;
+        waterValue.classList.toggle("water-done", water >= waterGoalMl && waterGoalMl > 0);
 
         const workouts = workoutsFor(selectedKey);
         const hasWorkouts = workouts.length > 0;
@@ -2744,6 +2809,12 @@
         if (value && value.settings && Number(value.settings.sleepGoalMin) > 0) {
           sleepGoalMin = Math.min(24 * 60, Math.round(Number(value.settings.sleepGoalMin)));
         }
+        if (value && value.settings && Number(value.settings.waterGoalMl) > 0) {
+          waterGoalMl = Math.min(10000, Math.round(Number(value.settings.waterGoalMl)));
+        }
+        if (value && value.settings && Number(value.settings.glassMl) > 0) {
+          glassMl = Math.min(1000, Math.round(Number(value.settings.glassMl)));
+        }
         if (value && value.days && typeof value.days === "object") {
           days = value.days;
         } else if (value && !value.days) {
@@ -2827,6 +2898,7 @@
             activeCalories: calories,
             distanceM,
             sleepMin,
+            waterMl: waterFor(key),
             manualSteps,
             manualCalories,
             manualDistance: row.manualDistance,
@@ -3080,9 +3152,9 @@
         journalRef().on("value", (snap) => {
           const value = snap.val();
           if (!value) {
-            if (seedLocal && (stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || Object.keys(days).length || frequentIds.length || Object.keys(measurements).length || measureMonths.length > 1)) {
+            if (seedLocal && (stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || waterGoalMl !== DEFAULT_WATER_ML || glassMl !== DEFAULT_GLASS_ML || Object.keys(days).length || frequentIds.length || Object.keys(measurements).length || measureMonths.length > 1)) {
               const payload = {
-                settings: { stepGoal, sleepGoalMin },
+                settings: { stepGoal, sleepGoalMin, waterGoalMl, glassMl },
                 days
               };
               if (frequentIds.length) payload.frequentTypes = frequentIds;
@@ -3208,6 +3280,12 @@
       });
       sleepCard.addEventListener("click", () => {
         openSleepEditor(selectedKey);
+      });
+      waterCard.addEventListener("click", () => {
+        const next = Math.min(20000, waterFor(selectedKey) + glassMl);
+        stampDay(selectedKey, currentRecord(selectedKey, { waterMl: next }));
+        writeDay(selectedKey);
+        render();
       });
 
       function openSleepEditor(key) {
@@ -3678,6 +3756,8 @@
       const goalPanel = document.getElementById("goal-panel");
       const sleepGoalToggle = document.getElementById("sleep-goal-toggle");
       const sleepGoalPanel = document.getElementById("sleep-goal-panel");
+      const waterToggle = document.getElementById("water-toggle");
+      const waterPanel = document.getElementById("water-panel");
 
       function setGoalOpen(open) {
         goalPanel.hidden = !open;
@@ -3701,6 +3781,21 @@
         const open = sleepGoalPanel.hidden;
         if (open) sleepGoalInput.value = hoursText(sleepGoalMin);
         setSleepGoalOpen(open);
+      });
+
+      function setWaterOpen(open) {
+        waterPanel.hidden = !open;
+        waterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) waterGoalInput.focus();
+      }
+
+      waterToggle.addEventListener("click", () => {
+        const open = waterPanel.hidden;
+        if (open) {
+          waterGoalInput.value = String(waterGoalMl);
+          waterGlassInput.value = String(glassMl);
+        }
+        setWaterOpen(open);
       });
 
       const garminToggle = document.getElementById("garmin-toggle");
@@ -3756,6 +3851,9 @@
         setGoalOpen(false);
         sleepGoalInput.value = hoursText(sleepGoalMin);
         setSleepGoalOpen(false);
+        waterGoalInput.value = String(waterGoalMl);
+        waterGlassInput.value = String(glassMl);
+        setWaterOpen(false);
         garminPanel.hidden = true;
         garminToggle.setAttribute("aria-expanded", "false");
         refreshGarminRow();
@@ -3782,6 +3880,24 @@
         }
         sleepGoalMin = Math.round(n * 60);
         writeSleepGoal();
+        closeSheet(settingsBackdrop);
+        render();
+      });
+
+      document.getElementById("water-save").addEventListener("click", () => {
+        const goal = Number(waterGoalInput.value);
+        const glass = Number(waterGlassInput.value);
+        if (!Number.isFinite(goal) || goal < 100 || goal > 10000) {
+          toast("Вода в день — от 100 до 10 000 мл");
+          return;
+        }
+        if (!Number.isFinite(glass) || glass < 50 || glass > 1000) {
+          toast("Стакан — от 50 до 1 000 мл");
+          return;
+        }
+        waterGoalMl = Math.round(goal);
+        glassMl = Math.round(glass);
+        writeWaterSettings();
         closeSheet(settingsBackdrop);
         render();
       });
@@ -3933,10 +4049,18 @@
       sleepGoalInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") document.getElementById("sleep-goal-save").click();
       });
+      waterGoalInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("water-save").click();
+      });
+      waterGlassInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("water-save").click();
+      });
       const stored = loadStored();
       journalId = idFromUrl();
       if (typeof stored.stepGoal === "number" && stored.stepGoal > 0) stepGoal = stored.stepGoal;
       if (typeof stored.sleepGoalMin === "number" && stored.sleepGoalMin > 0) sleepGoalMin = Math.min(24 * 60, Math.round(stored.sleepGoalMin));
+      if (typeof stored.waterGoalMl === "number" && stored.waterGoalMl > 0) waterGoalMl = Math.min(10000, Math.round(stored.waterGoalMl));
+      if (typeof stored.glassMl === "number" && stored.glassMl > 0) glassMl = Math.min(1000, Math.round(stored.glassMl));
       if (stored.days && typeof stored.days === "object") days = stored.days;
       if (stored.exercises) exercises = normalizeExercises(stored.exercises);
       if (stored.measurements) measurements = normalizeMeasurements(stored.measurements);
@@ -3953,7 +4077,7 @@
         pendingFrequent = [];
         cleanDayWorkouts();
       }
-      seedLocal = Boolean(Object.keys(days).length || stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || frequentIds.length || exercises.length || Object.keys(measurements).length || measureMonths.length > 1);
+      seedLocal = Boolean(Object.keys(days).length || stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || waterGoalMl !== DEFAULT_WATER_ML || glassMl !== DEFAULT_GLASS_ML || frequentIds.length || exercises.length || Object.keys(measurements).length || measureMonths.length > 1);
       persistLocal();
       render();
       window.addEventListener("resize", fitMascot);
