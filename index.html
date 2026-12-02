@@ -406,7 +406,7 @@
     }
     .water-step:disabled { opacity: 0.35; }
     .water-step:active:not(:disabled) { opacity: 0.6; }
-    .water-amount { flex: 1; text-align: center; }
+    .water-amount { flex: 1; text-align: right; }
     .sleep-fields {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1198,8 +1198,8 @@
           </svg>
         </span>
         <button class="water-step" id="water-minus" type="button" aria-label="Убрать стакан">−</button>
-        <span class="value water-amount" id="water-value">0 мл / 2 000 мл</span>
         <button class="water-step" id="water-plus" type="button" aria-label="Добавить стакан">+</button>
+        <span class="value water-amount" id="water-value">0 мл / 2 000 мл</span>
       </div>
     </div>
 
