@@ -67,6 +67,14 @@
       gap: 8px;
     }
 
+    .today-jump {
+      border: 0;
+      background: none;
+      padding: 0;
+      letter-spacing: inherit;
+    }
+    .today-jump:active { opacity: 0.55; }
+
     .live-dot {
       width: 8px;
       height: 8px;
@@ -1102,7 +1110,7 @@
 <body>
   <div class="app">
     <header>
-      <h1>Сегодня <span class="live-dot" aria-hidden="true"></span></h1>
+      <h1><button class="today-jump" id="today-jump" type="button">Сегодня</button> <span class="live-dot" aria-hidden="true"></span></h1>
       <div class="header-actions">
         <button class="icon-btn" id="heart-btn" type="button" aria-label="Избранное">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3063,6 +3071,13 @@
           pullGarminSteps();
         });
       }
+
+      document.getElementById("today-jump").addEventListener("click", () => {
+        const today = todayKey();
+        if (selectedKey === today) return;
+        selectedKey = today;
+        render();
+      });
 
       weeksEl.addEventListener("click", (event) => {
         if (suppressClick) {
