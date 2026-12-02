@@ -18,6 +18,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.content.SharedPreferences;
 import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.health.connect.client.PermissionController;
@@ -28,6 +29,7 @@ import org.json.JSONObject;
 public class MainActivity extends ComponentActivity {
     private WebView webView;
     private boolean pageReady;
+    private boolean backInFlight;
     private boolean garminReading;
     private boolean healthPromptDone;
     private boolean exactAlarmAsked;
@@ -87,7 +89,24 @@ public class MainActivity extends ComponentActivity {
             }
         });
         webView.setBackgroundColor(Color.BLACK);
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html?v=15");
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (webView == null || backInFlight) return;
+                backInFlight = true;
+                webView.evaluateJavascript(
+                    "(function(){return !!(window.zalGoBack && window.zalGoBack());})()",
+                    value -> {
+                        backInFlight = false;
+                        if (!"true".equals(value)) {
+                            setEnabled(false);
+                            getOnBackPressedDispatcher().onBackPressed();
+                        }
+                    }
+                );
+            }
+        });
     }
 
     @Override
@@ -156,15 +175,6 @@ public class MainActivity extends ComponentActivity {
                 null
             );
         });
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-            return;
-        }
-        super.onBackPressed();
     }
 
     public void saveNotifications(String json) {
