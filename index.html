@@ -22,6 +22,7 @@
       --line: #3a3a3c;
       --ring: #ff2d55;
       --ring-over: #c2183a;
+      --ring-sleep: #0a84ff;
       --ring-track: #3a3a3c;
     }
 
@@ -355,8 +356,8 @@
       flex-shrink: 0;
     }
 
-    .stat-icon.calorie { color: var(--ring); }
-    .stat-icon.distance { color: #64d2ff; }
+    .stat-icon.sleep { color: var(--ring-sleep); }
+    .stat-icon.water { color: #64d2ff; }
 
     .stat-copy {
       flex: 1;
@@ -385,6 +386,32 @@
 
     .stat-card .value.done { color: var(--ring); }
     .stat-card .value.over { color: var(--ring-over); }
+    .stat-card .value.sleep-done { color: var(--ring-sleep); }
+    .stat-card .value.water-done { color: #64d2ff; }
+    .water-step {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--fill);
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.45rem;
+      font-weight: 650;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .water-step:disabled { opacity: 0.35; }
+    .water-step:active:not(:disabled) { opacity: 0.6; }
+    .water-amount { flex: 1; text-align: right; }
+    .sleep-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
 
     .empty {
       flex: 1;
@@ -1153,30 +1180,27 @@
         </span>
         <span class="value" id="steps-value">0 / 8 000</span>
       </button>
-      <button class="stat-card" id="distance-card" type="button">
-        <span class="stat-icon distance" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="6" cy="19" r="2.5"/>
-            <path d="M8.6 19h8.1a3.3 3.3 0 1 0 0-6.6H8.2a3.3 3.3 0 1 1 0-6.6H15"/>
-            <circle cx="18" cy="5" r="2.5"/>
+      <button class="stat-card" id="sleep-card" type="button">
+        <span class="stat-icon sleep" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5z"/>
           </svg>
         </span>
         <span class="stat-copy">
-          <span class="label" id="distance-label">Дистанция</span>
+          <span class="label" id="sleep-label">Сон</span>
         </span>
-        <span class="value" id="distance-value">0,0 км</span>
+        <span class="value" id="sleep-value">0 ч / 8 ч</span>
       </button>
-      <button class="stat-card" id="calories-card" type="button">
-        <span class="stat-icon calorie" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M13.2 2.4c.2 2.4 1.7 4.1 3.2 6.1 1.4 1.8 2.6 3.5 2.6 5.8a7 7 0 1 1-14 0c0-2.6 1.6-4.8 3.2-7 1.5-2 2.8-3.7 3.4-4.9.4 1.4 1.1 2.6 1.6 3.8Z"/>
+      <div class="stat-card" id="water-card" role="group" aria-label="Вода">
+        <span class="stat-icon water" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>
           </svg>
         </span>
-        <span class="stat-copy">
-          <span class="label" id="calories-label">Активные калории</span>
-        </span>
-        <span class="value" id="calories-value">0 ккал</span>
-      </button>
+        <button class="water-step" id="water-minus" type="button" aria-label="Убрать стакан">−</button>
+        <button class="water-step" id="water-plus" type="button" aria-label="Добавить стакан">+</button>
+        <span class="value water-amount" id="water-value">0 мл / 2 000 мл</span>
+      </div>
     </div>
 
     <div class="day-workouts hidden" id="day-workouts"></div>
@@ -1199,6 +1223,28 @@
       <div class="settings-panel" id="goal-panel" hidden>
         <input id="goal-input" type="number" min="1000" max="100000" step="500" inputmode="numeric" aria-label="Цель шагов в день">
         <button class="sheet-save" id="goal-save" type="button">Сохранить</button>
+      </div>
+      <button class="settings-link" id="sleep-goal-toggle" type="button" aria-expanded="false" aria-controls="sleep-goal-panel">
+        Цель сна
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 6 6-6 6"/></svg>
+      </button>
+      <div class="settings-panel" id="sleep-goal-panel" hidden>
+        <input id="sleep-goal-input" type="text" inputmode="decimal" lang="ru" maxlength="4" autocomplete="off" aria-label="Цель сна в часах" placeholder="8">
+        <p class="sheet-hint">Часов за ночь</p>
+        <button class="sheet-save" id="sleep-goal-save" type="button">Сохранить</button>
+      </div>
+      <button class="settings-link" id="water-toggle" type="button" aria-expanded="false" aria-controls="water-panel">
+        Вода
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 6 6-6 6"/></svg>
+      </button>
+      <div class="settings-panel" id="water-panel" hidden>
+        <label class="notify-field">В день, мл
+          <input id="water-goal-input" type="number" min="100" max="10000" step="100" inputmode="numeric" aria-label="Количество воды в день">
+        </label>
+        <label class="notify-field">Стакан, мл
+          <input id="water-glass-input" type="number" min="50" max="1000" step="50" inputmode="numeric" aria-label="Объём стакана">
+        </label>
+        <button class="sheet-save" id="water-save" type="button">Сохранить</button>
       </div>
       <button class="settings-link" id="measure-open" type="button">
         Замеры тела
@@ -1382,29 +1428,21 @@
     </div>
   </div>
 
-  <div class="backdrop hidden" id="distance-backdrop">
-    <div class="sheet" role="dialog" aria-labelledby="distance-title">
+  <div class="backdrop hidden" id="sleep-backdrop">
+    <div class="sheet" role="dialog" aria-labelledby="sleep-title">
       <div class="grab"></div>
-      <h2 id="distance-title">Дистанция</h2>
-      <label>
-        Километры за выбранный день
-        <input id="distance-input" type="number" min="0" max="200" step="0.1" inputmode="decimal">
-      </label>
-      <p class="sheet-hint">После «Готово» Garmin дистанцию за этот день больше не перезапишет.</p>
-      <button class="sheet-save" id="distance-save" type="button">Готово</button>
-    </div>
-  </div>
-
-  <div class="backdrop hidden" id="calories-backdrop">
-    <div class="sheet" role="dialog" aria-labelledby="calories-title">
-      <div class="grab"></div>
-      <h2 id="calories-title">Активные калории</h2>
-      <label>
-        За выбранный день
-        <input id="calories-input" type="number" min="0" max="20000" step="10" inputmode="numeric">
-      </label>
-      <p class="sheet-hint">После «Готово» Garmin калории за этот день больше не перезапишет.</p>
-      <button class="sheet-save" id="calories-save" type="button">Готово</button>
+      <h2 id="sleep-title">Сон</h2>
+      <div class="sleep-fields">
+        <label>
+          Часы
+          <input id="sleep-hours" type="number" min="0" max="24" step="1" inputmode="numeric">
+        </label>
+        <label>
+          Минуты
+          <input id="sleep-minutes" type="number" min="0" max="59" step="1" inputmode="numeric">
+        </label>
+      </div>
+      <button class="sheet-save" id="sleep-save" type="button">Готово</button>
     </div>
   </div>
 
@@ -1470,6 +1508,9 @@
       const JOURNAL_ID = "zalsteps01";
       const STORAGE_KEY = "zal-journal";
       const DEFAULT_GOAL = 8000;
+      const DEFAULT_SLEEP_MIN = 8 * 60;
+      const DEFAULT_WATER_ML = 2000;
+      const DEFAULT_GLASS_ML = 100;
       const RING_R = 15.2;
       const RING = 2 * Math.PI * RING_R;
       const MONTHS = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
@@ -1492,6 +1533,13 @@
         { id: "boxing", name: "Бокс", image: "./kind-boxing.jpg?v=1", mascot: "./mascot-boxing.jpg?v=1" },
         { id: "beer", name: "Пивасик", image: "./kind-beer.jpg?v=1", mascot: "./mascot-beer.jpg?v=1" }
       ];
+      if (window.ZalSamsung) {
+        KINDS.push(
+          { id: "wrestling", name: "Борьба", image: "./kind-wrestling.jpg?v=2", mascot: "./mascot-wrestling.jpg?v=2" },
+          { id: "boxing", name: "Бокс", image: "./kind-boxing.jpg?v=1", mascot: "./mascot-boxing.jpg?v=1" },
+          { id: "competition", name: "Соревнования", image: "./kind-competition.jpg?v=1", mascot: "./mascot-competition.jpg?v=2" }
+        );
+      }
       const KIND_IDS = new Set(KINDS.map((row) => row.id));
 
       const firebaseConfig = {
@@ -1512,27 +1560,28 @@
       const stepsCard = document.getElementById("steps-card");
       const stepsLabel = document.getElementById("steps-label");
       const stepsValue = document.getElementById("steps-value");
-      const caloriesLabel = document.getElementById("calories-label");
-      const caloriesValue = document.getElementById("calories-value");
-      const distanceCard = document.getElementById("distance-card");
-      const distanceLabel = document.getElementById("distance-label");
-      const distanceValue = document.getElementById("distance-value");
-      const distanceBackdrop = document.getElementById("distance-backdrop");
-      const distanceInput = document.getElementById("distance-input");
-      const distanceTitle = document.getElementById("distance-title");
       const toastEl = document.getElementById("toast");
       const settingsBackdrop = document.getElementById("settings-backdrop");
       const stepsBackdrop = document.getElementById("steps-backdrop");
-      const caloriesBackdrop = document.getElementById("calories-backdrop");
       const workoutBackdrop = document.getElementById("workout-backdrop");
       const workoutTitle = document.getElementById("workout-title");
       const workoutStats = document.getElementById("workout-stats");
       const goalInput = document.getElementById("goal-input");
       const stepsInput = document.getElementById("steps-input");
       const stepsTitle = document.getElementById("steps-title");
-      const caloriesCard = document.getElementById("calories-card");
-      const caloriesInput = document.getElementById("calories-input");
-      const caloriesTitle = document.getElementById("calories-title");
+      const sleepCard = document.getElementById("sleep-card");
+      const sleepLabel = document.getElementById("sleep-label");
+      const sleepValue = document.getElementById("sleep-value");
+      const sleepBackdrop = document.getElementById("sleep-backdrop");
+      const sleepTitle = document.getElementById("sleep-title");
+      const sleepHoursInput = document.getElementById("sleep-hours");
+      const sleepMinutesInput = document.getElementById("sleep-minutes");
+      const sleepGoalInput = document.getElementById("sleep-goal-input");
+      const waterMinus = document.getElementById("water-minus");
+      const waterPlus = document.getElementById("water-plus");
+      const waterValue = document.getElementById("water-value");
+      const waterGoalInput = document.getElementById("water-goal-input");
+      const waterGlassInput = document.getElementById("water-glass-input");
       const emptyBear = document.getElementById("empty-bear");
       const emptyState = document.getElementById("empty-state");
       const catalogEl = document.getElementById("catalog");
@@ -1551,6 +1600,9 @@
       const catalogHint = document.getElementById("catalog-hint");
       let journalId = JOURNAL_ID;
       let stepGoal = DEFAULT_GOAL;
+      let sleepGoalMin = DEFAULT_SLEEP_MIN;
+      let waterGoalMl = DEFAULT_WATER_ML;
+      let glassMl = DEFAULT_GLASS_ML;
       let days = {};
       let frequentIds = [];
       let pendingFrequent = [];
@@ -1577,6 +1629,18 @@
 
       function onPhone() {
         return Boolean(window.ZalHealth && typeof window.ZalHealth.pull === "function");
+      }
+
+      function healthSource() {
+        return window.ZalSamsung ? "Samsung Health" : "Garmin";
+      }
+
+      if (window.ZalSamsung) {
+        document.querySelectorAll(".sheet-hint").forEach((node) => {
+          if (node.textContent.includes("Garmin")) {
+            node.textContent = node.textContent.replaceAll("Garmin", "Samsung Health");
+          }
+        });
       }
 
       function journalRef() {
@@ -1643,6 +1707,38 @@
         return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
       }
 
+      function sleepFor(key) {
+        const n = Number(days[key] && days[key].sleepMin);
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        return Math.min(24 * 60, Math.round(n));
+      }
+
+      function waterFor(key) {
+        const n = Number(days[key] && days[key].waterMl);
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        return Math.min(20000, Math.round(n));
+      }
+
+      function formatWater(ml) {
+        return `${formatCount(ml)} мл`;
+      }
+
+      function formatSleep(minutes) {
+        const total = Math.max(0, Math.round(minutes));
+        const hours = Math.floor(total / 60);
+        const mins = total % 60;
+        if (hours && mins) return `${hours} ч ${mins} мин`;
+        if (hours) return `${hours} ч`;
+        if (mins) return `${mins} мин`;
+        return "0 ч";
+      }
+
+      function hoursText(minutes) {
+        const hours = minutes / 60;
+        if (Number.isInteger(hours)) return String(hours);
+        return hours.toFixed(1).replace(/\.0$/, "").replace(".", ",");
+      }
+
       function formatKm(meters) {
         return `${(meters / 1000).toFixed(1).replace(".", ",")} км`;
       }
@@ -1654,9 +1750,12 @@
           workouts: workoutsFor(key),
           activeCalories: caloriesFor(key),
           distanceM: distanceFor(key),
+          sleepMin: sleepFor(key),
+          waterMl: waterFor(key),
           manualSteps: row.manualSteps,
           manualCalories: row.manualCalories,
           manualDistance: row.manualDistance,
+          manualSleep: row.manualSleep,
           dismissedGarmin: Array.isArray(row.dismissedGarmin) ? row.dismissedGarmin : []
         }, extra || {});
       }
@@ -1666,13 +1765,16 @@
         const workouts = record.workouts || [];
         const calories = record.activeCalories || 0;
         const distanceM = record.distanceM || 0;
+        const sleepMin = Math.min(24 * 60, Math.round(record.sleepMin || 0));
+        const waterMl = Math.min(20000, Math.round(record.waterMl || 0));
         const manualSteps = Boolean(record.manualSteps);
         const manualCalories = Boolean(record.manualCalories);
         const manualDistance = Boolean(record.manualDistance);
+        const manualSleep = Boolean(record.manualSleep);
         const dismissed = Array.isArray(record.dismissedGarmin)
           ? record.dismissedGarmin.map(String).filter(Boolean)
           : [];
-        if (!steps && !workouts.length && !calories && !distanceM && !dismissed.length) {
+        if (!steps && !workouts.length && !calories && !distanceM && !sleepMin && !waterMl && !dismissed.length) {
           delete days[key];
           return;
         }
@@ -1681,9 +1783,12 @@
         if (workouts.length) next.workouts = workouts;
         if (calories) next.activeCalories = calories;
         if (distanceM) next.distanceM = distanceM;
+        if (sleepMin > 0) next.sleepMin = sleepMin;
+        if (waterMl > 0) next.waterMl = waterMl;
         if (manualSteps) next.manualSteps = true;
         if (manualCalories) next.manualCalories = true;
         if (manualDistance) next.manualDistance = true;
+        if (manualSleep) next.manualSleep = true;
         if (dismissed.length) next.dismissedGarmin = dismissed;
         days[key] = next;
       }
@@ -1697,6 +1802,11 @@
         if (!stepGoal) return 0;
         const extra = (stepsFor(key) - stepGoal) / stepGoal;
         return extra > 0 ? Math.min(extra, 1) : 0;
+      }
+
+      function sleepProgressFor(key) {
+        if (!sleepGoalMin) return 0;
+        return Math.min(sleepFor(key) / sleepGoalMin, 1);
       }
 
       function idFromUrl() {
@@ -1724,6 +1834,9 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           journalId,
           stepGoal,
+          sleepGoalMin,
+          waterGoalMl,
+          glassMl,
           days,
           frequentIds,
           pendingFrequent,
@@ -2084,9 +2197,14 @@
         if (calories) payload.activeCalories = calories;
         const distanceM = distanceFor(key);
         if (distanceM) payload.distanceM = distanceM;
+        const sleepMin = sleepFor(key);
+        if (sleepMin) payload.sleepMin = sleepMin;
+        const waterMl = waterFor(key);
+        if (waterMl) payload.waterMl = waterMl;
         if (row.manualSteps) payload.manualSteps = true;
         if (row.manualCalories) payload.manualCalories = true;
         if (row.manualDistance) payload.manualDistance = true;
+        if (row.manualSleep) payload.manualSleep = true;
         if (Array.isArray(row.dismissedGarmin) && row.dismissedGarmin.length) {
           payload.dismissedGarmin = row.dismissedGarmin;
         }
@@ -2109,6 +2227,18 @@
         persistLocal();
         if (!cloudReady || skipCloud) return;
         journalRef().child("settings/stepGoal").set(stepGoal).catch(cloudError);
+      }
+
+      function writeSleepGoal() {
+        persistLocal();
+        if (!cloudReady || skipCloud) return;
+        journalRef().child("settings/sleepGoalMin").set(sleepGoalMin).catch(cloudError);
+      }
+
+      function writeWaterSettings() {
+        persistLocal();
+        if (!cloudReady || skipCloud) return;
+        journalRef().child("settings").update({ waterGoalMl, glassMl }).catch(cloudError);
       }
 
       function writeDay(key) {
@@ -2335,25 +2465,36 @@
           if (!row || !Array.isArray(row.workouts)) return;
           row.workouts = row.workouts.filter((item) => KIND_IDS.has(item.typeId));
           if (!row.workouts.length) delete row.workouts;
-          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
+          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !row.sleepMin && !row.waterMl && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
             delete days[key];
           }
         });
       }
 
-      function ringSvg(progress, extra) {
+      function ringSvg(progress, extra, sleep) {
         const redOffset = RING * (1 - progress);
         const overOffset = RING * (1 - extra);
+        const sleepR = 18.15;
+        const sleepRing = 2 * Math.PI * sleepR;
+        const sleepOffset = sleepRing * (1 - sleep);
         const red = progress > 0
           ? `<circle cx="20" cy="20" r="${RING_R}" fill="none" stroke="#ff2d55" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${redOffset}" transform="rotate(-90 20 20)"/>`
           : "";
         const over = extra > 0
           ? `<circle cx="20" cy="20" r="${RING_R}" fill="none" stroke="#c2183a" stroke-width="3.1" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${overOffset}" transform="rotate(-90 20 20)"/>`
           : "";
+        const blueTrack = sleep > 0
+          ? `<circle cx="20" cy="20" r="${sleepR}" fill="none" stroke="#3a3a3c" stroke-width="2"/>`
+          : "";
+        const blue = sleep > 0
+          ? `<circle cx="20" cy="20" r="${sleepR}" fill="none" stroke="#0a84ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="${sleepRing}" stroke-dashoffset="${sleepOffset}" transform="rotate(-90 20 20)"/>`
+          : "";
         return `<svg viewBox="0 0 40 40" aria-hidden="true">
           <circle cx="20" cy="20" r="${RING_R}" fill="none" stroke="#3a3a3c" stroke-width="2.2"/>
           ${red}
           ${over}
+          ${blueTrack}
+          ${blue}
         </svg>`;
       }
 
@@ -2403,33 +2544,6 @@
         requestAnimationFrame(() => stepsInput.focus());
       }
 
-      function openCaloriesEditor(key) {
-        selectedKey = key;
-        render();
-        const date = parseKey(selectedKey);
-        const isToday = selectedKey === todayKey();
-        caloriesTitle.textContent = isToday
-          ? "Активные калории сегодня"
-          : `Активные калории, ${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`;
-        caloriesInput.value = caloriesFor(selectedKey) || "";
-        openSheet(caloriesBackdrop);
-        requestAnimationFrame(() => caloriesInput.focus());
-      }
-
-      function openDistanceEditor(key) {
-        selectedKey = key;
-        render();
-        const date = parseKey(selectedKey);
-        const isToday = selectedKey === todayKey();
-        distanceTitle.textContent = isToday
-          ? "Дистанция сегодня"
-          : `Дистанция, ${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`;
-        const km = distanceFor(selectedKey) / 1000;
-        distanceInput.value = km ? String(Math.round(km * 10) / 10) : "";
-        openSheet(distanceBackdrop);
-        requestAnimationFrame(() => distanceInput.focus());
-      }
-
       function render() {
         const selected = parseKey(selectedKey);
         const today = todayKey();
@@ -2456,12 +2570,14 @@
             const labelBits = [`${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`];
             if (key === today) labelBits.push("сегодня");
             if (steps) labelBits.push(`${formatCount(steps)} шагов`);
+            if (sleepFor(key)) labelBits.push(`сон ${formatSleep(sleepFor(key))}`);
+            if (waterFor(key)) labelBits.push(`вода ${formatWater(waterFor(key))}`);
             const workoutNames = [...new Set(workoutsFor(key).map((item) => item.name).filter(Boolean))];
             if (workoutNames.length) labelBits.push(workoutNames.join(", "));
             btn.dataset.key = key;
             btn.setAttribute("aria-label", labelBits.join(", "));
             if (marks.length) btn.classList.add("has-marks");
-            btn.innerHTML = ringSvg(progressFor(key), extraFor(key));
+            btn.innerHTML = ringSvg(progressFor(key), extraFor(key), sleepProgressFor(key));
             const num = document.createElement("span");
             num.className = "num";
             if (marks.length) {
@@ -2500,22 +2616,16 @@
         stepsValue.textContent = `${formatCount(steps)} / ${formatCount(stepGoal)}`;
         stepsValue.classList.toggle("done", done && !over);
         stepsValue.classList.toggle("over", over);
-        labelWithRecord(
-          caloriesLabel,
-          selectedKey === today
-            ? "Активные калории"
-            : `Активные калории, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`,
-          dayHoldsRecord(selectedKey, caloriesFor)
-        );
-        caloriesValue.textContent = `${formatCount(caloriesFor(selectedKey))} ккал`;
-        labelWithRecord(
-          distanceLabel,
-          selectedKey === today
-            ? "Дистанция"
-            : `Дистанция, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`,
-          dayHoldsRecord(selectedKey, distanceFor)
-        );
-        distanceValue.textContent = formatKm(distanceFor(selectedKey));
+        const sleep = sleepFor(selectedKey);
+        sleepLabel.textContent = selectedKey === today
+          ? "Сон сегодня"
+          : `Сон, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`;
+        sleepValue.textContent = `${formatSleep(sleep)} / ${formatSleep(sleepGoalMin)}`;
+        sleepValue.classList.toggle("sleep-done", sleep >= sleepGoalMin && sleepGoalMin > 0);
+        const water = waterFor(selectedKey);
+        waterValue.textContent = `${formatWater(water)} / ${formatWater(waterGoalMl)}`;
+        waterValue.classList.toggle("water-done", water >= waterGoalMl && waterGoalMl > 0);
+        waterMinus.disabled = water <= 0;
 
         const workouts = workoutsFor(selectedKey);
         const hasWorkouts = workouts.length > 0;
@@ -2713,6 +2823,15 @@
         if (value && value.settings && Number(value.settings.stepGoal) > 0) {
           stepGoal = Math.round(Number(value.settings.stepGoal));
         }
+        if (value && value.settings && Number(value.settings.sleepGoalMin) > 0) {
+          sleepGoalMin = Math.min(24 * 60, Math.round(Number(value.settings.sleepGoalMin)));
+        }
+        if (value && value.settings && Number(value.settings.waterGoalMl) > 0) {
+          waterGoalMl = Math.min(10000, Math.round(Number(value.settings.waterGoalMl)));
+        }
+        if (value && value.settings && Number(value.settings.glassMl) > 0) {
+          glassMl = Math.min(1000, Math.round(Number(value.settings.glassMl)));
+        }
         if (value && value.days && typeof value.days === "object") {
           days = value.days;
         } else if (value && !value.days) {
@@ -2748,7 +2867,8 @@
           return {
             steps: Number(value.steps),
             activeCalories: Number(value.activeCalories),
-            distanceM: Number(value.distanceM)
+            distanceM: Number(value.distanceM),
+            sleepMin: Number(value.sleepMin)
           };
         }
         return {};
@@ -2766,11 +2886,14 @@
           let steps = stepsFor(key);
           let calories = caloriesFor(key);
           let distanceM = distanceFor(key);
+          let sleepMin = sleepFor(key);
           let manualSteps = row.manualSteps;
           let manualCalories = row.manualCalories;
+          let manualSleep = row.manualSleep;
           const incomingSteps = Number(incoming.steps);
           const incomingCalories = Number(incoming.activeCalories);
           const incomingDistance = Number(incoming.distanceM);
+          const incomingSleep = Number(incoming.sleepMin);
           if (onPhone() && manualSteps && incomingSteps > 0 && steps > incomingSteps * 3) manualSteps = false;
           if (onPhone() && manualCalories && incomingCalories > 0 && calories > incomingCalories * 3) manualCalories = false;
           if (!manualSteps && Number.isFinite(incomingSteps) && incomingSteps >= 0 && incomingSteps <= 200000) {
@@ -2779,18 +2902,24 @@
           if (!manualCalories && Number.isFinite(incomingCalories) && incomingCalories >= 0 && incomingCalories <= 20000) {
             calories = Math.round(incomingCalories);
           }
-          if (!row.manualDistance && Number.isFinite(incomingDistance) && incomingDistance >= 0 && incomingDistance <= 200000) {
+          if (!row.manualDistance && Number.isFinite(incomingDistance) && incomingDistance > 0 && incomingDistance <= 200000) {
             distanceM = Math.round(incomingDistance);
           }
-          if (steps === stepsFor(key) && calories === caloriesFor(key) && distanceM === distanceFor(key) && manualSteps === row.manualSteps && manualCalories === row.manualCalories) return;
+          if (!manualSleep && Number.isFinite(incomingSleep) && incomingSleep > 0 && incomingSleep <= 24 * 60) {
+            sleepMin = Math.round(incomingSleep);
+          }
+          if (steps === stepsFor(key) && calories === caloriesFor(key) && distanceM === distanceFor(key) && sleepMin === sleepFor(key) && manualSteps === row.manualSteps && manualCalories === row.manualCalories && manualSleep === row.manualSleep) return;
           stampDay(key, {
             steps,
             workouts,
             activeCalories: calories,
             distanceM,
+            sleepMin,
+            waterMl: waterFor(key),
             manualSteps,
             manualCalories,
             manualDistance: row.manualDistance,
+            manualSleep,
             dismissedGarmin: row.dismissedGarmin
           });
           changedKeys.push(key);
@@ -2957,7 +3086,7 @@
         if (!lines.length) {
           const empty = document.createElement("p");
           empty.className = "workout-empty";
-          empty.textContent = "Garmin пока не прислал цифры по этой тренировке";
+          empty.textContent = healthSource() + " пока не прислал цифры по этой тренировке";
           workoutStats.append(empty);
           return;
         }
@@ -3040,9 +3169,9 @@
         journalRef().on("value", (snap) => {
           const value = snap.val();
           if (!value) {
-            if (seedLocal && (stepGoal !== DEFAULT_GOAL || Object.keys(days).length || frequentIds.length || Object.keys(measurements).length || measureMonths.length > 1)) {
+            if (seedLocal && (stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || waterGoalMl !== DEFAULT_WATER_ML || glassMl !== DEFAULT_GLASS_ML || Object.keys(days).length || frequentIds.length || Object.keys(measurements).length || measureMonths.length > 1)) {
               const payload = {
-                settings: { stepGoal },
+                settings: { stepGoal, sleepGoalMin, waterGoalMl, glassMl },
                 days
               };
               if (frequentIds.length) payload.frequentTypes = frequentIds;
@@ -3166,12 +3295,35 @@
       stepsCard.addEventListener("click", () => {
         openStepsEditor(selectedKey);
       });
-      caloriesCard.addEventListener("click", () => {
-        openCaloriesEditor(selectedKey);
+      sleepCard.addEventListener("click", () => {
+        openSleepEditor(selectedKey);
       });
-      distanceCard.addEventListener("click", () => {
-        openDistanceEditor(selectedKey);
-      });
+      function changeWater(sign) {
+        const current = waterFor(selectedKey);
+        const next = Math.min(20000, Math.max(0, current + sign * glassMl));
+        if (next === current) return;
+        stampDay(selectedKey, currentRecord(selectedKey, { waterMl: next }));
+        writeDay(selectedKey);
+        render();
+      }
+
+      waterMinus.addEventListener("click", () => changeWater(-1));
+      waterPlus.addEventListener("click", () => changeWater(1));
+
+      function openSleepEditor(key) {
+        selectedKey = key;
+        render();
+        const date = parseKey(selectedKey);
+        const isToday = selectedKey === todayKey();
+        sleepTitle.textContent = isToday
+          ? "Сон сегодня"
+          : `Сон, ${date.getDate()} ${MONTHS_GEN[date.getMonth()]}`;
+        const minutes = sleepFor(selectedKey);
+        sleepHoursInput.value = minutes ? String(Math.floor(minutes / 60)) : "";
+        sleepMinutesInput.value = minutes ? String(minutes % 60) : "";
+        openSheet(sleepBackdrop);
+        requestAnimationFrame(() => sleepHoursInput.focus());
+      }
 
       document.getElementById("steps-save").addEventListener("click", () => {
         const raw = String(stepsInput.value || "").trim();
@@ -3184,41 +3336,24 @@
         stampDay(selectedKey, currentRecord(selectedKey, { steps, manualSteps: true }));
         writeDay(selectedKey);
         closeSheet(stepsBackdrop);
-        toast("Шаги записаны вручную — Garmin их не перезапишет");
+        toast("Шаги записаны вручную — " + healthSource() + " их не перезапишет");
         render();
       });
 
-      document.getElementById("calories-save").addEventListener("click", () => {
-        const raw = String(caloriesInput.value || "").trim();
-        const n = raw === "" ? 0 : Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > 20000) {
-          toast("Введите калории от 0 до 20 000");
+      document.getElementById("sleep-save").addEventListener("click", () => {
+        const hoursRaw = String(sleepHoursInput.value || "").trim();
+        const minutesRaw = String(sleepMinutesInput.value || "").trim();
+        const hours = hoursRaw === "" ? 0 : Number(hoursRaw);
+        const minutes = minutesRaw === "" ? 0 : Number(minutesRaw);
+        const total = hours * 60 + minutes;
+        if (!Number.isFinite(hours) || !Number.isFinite(minutes) || hours < 0 || minutes < 0 || minutes > 59 || total > 24 * 60 || !Number.isInteger(hours) || !Number.isInteger(minutes)) {
+          toast("Сон — часы и минуты, не больше 24 часов");
           return;
         }
-        stampDay(selectedKey, currentRecord(selectedKey, {
-          activeCalories: Math.round(n),
-          manualCalories: true
-        }));
+        stampDay(selectedKey, currentRecord(selectedKey, { sleepMin: total, manualSleep: total > 0 }));
         writeDay(selectedKey);
-        closeSheet(caloriesBackdrop);
-        toast("Калории записаны вручную — Garmin их не перезапишет");
-        render();
-      });
-
-      document.getElementById("distance-save").addEventListener("click", () => {
-        const raw = String(distanceInput.value || "").trim().replace(",", ".");
-        const n = raw === "" ? 0 : Number(raw);
-        if (!Number.isFinite(n) || n < 0 || n > 200) {
-          toast("Введите километры от 0 до 200");
-          return;
-        }
-        stampDay(selectedKey, currentRecord(selectedKey, {
-          distanceM: Math.round(n * 1000),
-          manualDistance: true
-        }));
-        writeDay(selectedKey);
-        closeSheet(distanceBackdrop);
-        toast("Дистанция записана вручную — Garmin её не перезапишет");
+        closeSheet(sleepBackdrop);
+        toast(total ? "Сон записан вручную — " + healthSource() + " его не перезапишет" : "Сон очищен");
         render();
       });
 
@@ -3641,6 +3776,10 @@
 
       const goalToggle = document.getElementById("goal-toggle");
       const goalPanel = document.getElementById("goal-panel");
+      const sleepGoalToggle = document.getElementById("sleep-goal-toggle");
+      const sleepGoalPanel = document.getElementById("sleep-goal-panel");
+      const waterToggle = document.getElementById("water-toggle");
+      const waterPanel = document.getElementById("water-panel");
 
       function setGoalOpen(open) {
         goalPanel.hidden = !open;
@@ -3652,6 +3791,33 @@
         const open = goalPanel.hidden;
         if (open) goalInput.value = String(stepGoal);
         setGoalOpen(open);
+      });
+
+      function setSleepGoalOpen(open) {
+        sleepGoalPanel.hidden = !open;
+        sleepGoalToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) sleepGoalInput.focus();
+      }
+
+      sleepGoalToggle.addEventListener("click", () => {
+        const open = sleepGoalPanel.hidden;
+        if (open) sleepGoalInput.value = hoursText(sleepGoalMin);
+        setSleepGoalOpen(open);
+      });
+
+      function setWaterOpen(open) {
+        waterPanel.hidden = !open;
+        waterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) waterGoalInput.focus();
+      }
+
+      waterToggle.addEventListener("click", () => {
+        const open = waterPanel.hidden;
+        if (open) {
+          waterGoalInput.value = String(waterGoalMl);
+          waterGlassInput.value = String(glassMl);
+        }
+        setWaterOpen(open);
       });
 
       const garminToggle = document.getElementById("garmin-toggle");
@@ -3705,6 +3871,11 @@
       document.getElementById("settings-btn").addEventListener("click", () => {
         goalInput.value = String(stepGoal);
         setGoalOpen(false);
+        sleepGoalInput.value = hoursText(sleepGoalMin);
+        setSleepGoalOpen(false);
+        waterGoalInput.value = String(waterGoalMl);
+        waterGlassInput.value = String(glassMl);
+        setWaterOpen(false);
         garminPanel.hidden = true;
         garminToggle.setAttribute("aria-expanded", "false");
         refreshGarminRow();
@@ -3723,17 +3894,44 @@
         render();
       });
 
+      document.getElementById("sleep-goal-save").addEventListener("click", () => {
+        const n = Number(String(sleepGoalInput.value || "").trim().replace(",", "."));
+        if (!Number.isFinite(n) || n < 1 || n > 14) {
+          toast("Цель сна — от 1 до 14 часов");
+          return;
+        }
+        sleepGoalMin = Math.round(n * 60);
+        writeSleepGoal();
+        closeSheet(settingsBackdrop);
+        render();
+      });
+
+      document.getElementById("water-save").addEventListener("click", () => {
+        const goal = Number(waterGoalInput.value);
+        const glass = Number(waterGlassInput.value);
+        if (!Number.isFinite(goal) || goal < 100 || goal > 10000) {
+          toast("Вода в день — от 100 до 10 000 мл");
+          return;
+        }
+        if (!Number.isFinite(glass) || glass < 50 || glass > 1000) {
+          toast("Стакан — от 50 до 1 000 мл");
+          return;
+        }
+        waterGoalMl = Math.round(goal);
+        glassMl = Math.round(glass);
+        writeWaterSettings();
+        closeSheet(settingsBackdrop);
+        render();
+      });
+
       settingsBackdrop.addEventListener("click", (event) => {
         if (event.target === settingsBackdrop) closeSheet(settingsBackdrop);
       });
       stepsBackdrop.addEventListener("click", (event) => {
         if (event.target === stepsBackdrop) closeSheet(stepsBackdrop);
       });
-      caloriesBackdrop.addEventListener("click", (event) => {
-        if (event.target === caloriesBackdrop) closeSheet(caloriesBackdrop);
-      });
-      distanceBackdrop.addEventListener("click", (event) => {
-        if (event.target === distanceBackdrop) closeSheet(distanceBackdrop);
+      sleepBackdrop.addEventListener("click", (event) => {
+        if (event.target === sleepBackdrop) closeSheet(sleepBackdrop);
       });
       workoutBackdrop.addEventListener("click", (event) => {
         if (event.target === workoutBackdrop) closeSheet(workoutBackdrop);
@@ -3851,12 +4049,8 @@
           closeSheet(catalogEl);
           return;
         }
-        if (!caloriesBackdrop.classList.contains("hidden")) {
-          closeSheet(caloriesBackdrop);
-          return;
-        }
-        if (!distanceBackdrop.classList.contains("hidden")) {
-          closeSheet(distanceBackdrop);
+        if (!sleepBackdrop.classList.contains("hidden")) {
+          closeSheet(sleepBackdrop);
           return;
         }
         if (!workoutBackdrop.classList.contains("hidden")) closeSheet(workoutBackdrop);
@@ -3868,15 +4062,27 @@
       stepsInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") document.getElementById("steps-save").click();
       });
-      caloriesInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") document.getElementById("calories-save").click();
+      sleepHoursInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("sleep-save").click();
       });
-      distanceInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") document.getElementById("distance-save").click();
+      sleepMinutesInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("sleep-save").click();
+      });
+      sleepGoalInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("sleep-goal-save").click();
+      });
+      waterGoalInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("water-save").click();
+      });
+      waterGlassInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") document.getElementById("water-save").click();
       });
       const stored = loadStored();
       journalId = idFromUrl();
       if (typeof stored.stepGoal === "number" && stored.stepGoal > 0) stepGoal = stored.stepGoal;
+      if (typeof stored.sleepGoalMin === "number" && stored.sleepGoalMin > 0) sleepGoalMin = Math.min(24 * 60, Math.round(stored.sleepGoalMin));
+      if (typeof stored.waterGoalMl === "number" && stored.waterGoalMl > 0) waterGoalMl = Math.min(10000, Math.round(stored.waterGoalMl));
+      if (typeof stored.glassMl === "number" && stored.glassMl > 0) glassMl = Math.min(1000, Math.round(stored.glassMl));
       if (stored.days && typeof stored.days === "object") days = stored.days;
       if (stored.exercises) exercises = normalizeExercises(stored.exercises);
       if (stored.measurements) measurements = normalizeMeasurements(stored.measurements);
@@ -3893,7 +4099,7 @@
         pendingFrequent = [];
         cleanDayWorkouts();
       }
-      seedLocal = Boolean(Object.keys(days).length || stepGoal !== DEFAULT_GOAL || frequentIds.length || exercises.length || Object.keys(measurements).length || measureMonths.length > 1);
+      seedLocal = Boolean(Object.keys(days).length || stepGoal !== DEFAULT_GOAL || sleepGoalMin !== DEFAULT_SLEEP_MIN || waterGoalMl !== DEFAULT_WATER_ML || glassMl !== DEFAULT_GLASS_ML || frequentIds.length || exercises.length || Object.keys(measurements).length || measureMonths.length > 1);
       persistLocal();
       render();
       window.addEventListener("resize", fitMascot);

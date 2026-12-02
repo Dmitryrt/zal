@@ -8,15 +8,13 @@ import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
-import androidx.health.connect.client.aggregate.AggregateMetric
-import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
 import java.time.LocalDate
-import java.time.Period
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -40,6 +38,7 @@ object HealthReader {
     private val heartPermission = HealthPermission.getReadPermission(HeartRateRecord::class)
     private val speedPermission = HealthPermission.getReadPermission(SpeedRecord::class)
     private val elevationPermission = HealthPermission.getReadPermission(ElevationGainedRecord::class)
+    private val sleepPermission = HealthPermission.getReadPermission(SleepSessionRecord::class)
 
     @JvmField
     val permissions: Set<String> = setOf(
@@ -49,7 +48,8 @@ object HealthReader {
         exercisePermission,
         heartPermission,
         speedPermission,
-        elevationPermission
+        elevationPermission,
+        sleepPermission
     )
 
     private val kinds = mapOf(
@@ -65,6 +65,7 @@ object HealthReader {
         ExerciseSessionRecord.EXERCISE_TYPE_BOXING to "boxing",
         ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING to "gym",
         ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS to "bars",
+        ExerciseSessionRecord.EXERCISE_TYPE_MARTIAL_ARTS to "wrestling",
         ExerciseSessionRecord.EXERCISE_TYPE_PADDLING to "sup",
         ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL to "cardio",
         ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING to "cardio",
@@ -78,16 +79,23 @@ object HealthReader {
     fun pull(activity: MainActivity) {
         if (reading) return
         reading = true
+        val samsung = activity.resources.getBoolean(R.bool.samsung_health)
         scope.launch {
             try {
                 val status = HealthConnectClient.getSdkStatus(activity)
                 if (status != HealthConnectClient.SDK_AVAILABLE) {
-                    val message = if (status == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED) {
-                        "Обновите приложение Health Connect"
-                    } else {
-                        "На телефоне нет Health Connect"
+                    val needsInstall = status == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
+                    val message = when {
+                        samsung && needsInstall -> "Обновите Health Connect, чтобы увидеть данные Samsung Health"
+                        samsung -> "Включите Health Connect в Samsung Health"
+                        needsInstall -> "Обновите приложение Health Connect"
+                        else -> "На телефоне нет Health Connect"
                     }
                     activity.showHealthNote(message)
+                    if (samsung && !activity.isHealthSetupOpened()) {
+                        activity.markHealthSetupOpened()
+                        activity.openHealthConnect(needsInstall)
+                    }
                     return@launch
                 }
                 val client = HealthConnectClient.getOrCreate(activity)
@@ -97,17 +105,23 @@ object HealthReader {
                     activity.launchHealthPermission(permissions)
                     return@launch
                 }
-                val json = withContext(Dispatchers.IO) { readPayload(client, granted) }
+                val json = withContext(Dispatchers.IO) { readPayload(client, granted, samsung) }
+                if (samsung) {
+                    val parsed = JSONObject(json)
+                    val daysEmpty = parsed.optJSONObject("days")?.length() ?: 0
+                    val activitiesEmpty = parsed.optJSONArray("activities")?.length() ?: 0
+                    if (daysEmpty == 0 && activitiesEmpty == 0) activity.noteSamsungSyncOnce()
+                }
                 activity.deliverHealth(json)
             } catch (_: Exception) {
-                activity.showHealthNote("Health Connect не отдал данные")
+                activity.showHealthNote(if (samsung) "Samsung Health не отдал данные" else "Health Connect не отдал данные")
             } finally {
                 reading = false
             }
         }
     }
 
-    private suspend fun readPayload(client: HealthConnectClient, granted: Set<String>): String {
+    private suspend fun readPayload(client: HealthConnectClient, granted: Set<String>, samsung: Boolean): String {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val start = today.minusDays(27).atStartOfDay(zone).toInstant()
@@ -116,36 +130,18 @@ object HealthReader {
 
         fun day(date: LocalDate): JSONObject = days.getOrPut(date) { JSONObject() }
 
-        val metrics = mutableSetOf<AggregateMetric<*>>()
-        if (granted.contains(stepsPermission)) metrics += StepsRecord.COUNT_TOTAL
-        if (granted.contains(distancePermission)) metrics += DistanceRecord.DISTANCE_TOTAL
-        if (granted.contains(caloriesPermission)) metrics += ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL
-        if (metrics.isNotEmpty()) {
-            val startLocal = today.minusDays(27).atStartOfDay()
-            val endLocal = today.plusDays(1).atStartOfDay()
-            val grouped = client.aggregateGroupByPeriod(
-                AggregateGroupByPeriodRequest(
-                    metrics,
-                    TimeRangeFilter.between(startLocal, endLocal),
-                    Period.ofDays(1)
-                )
-            )
-            grouped.forEach { bucket ->
-                val date = bucket.startTime.toLocalDate()
-                val result = bucket.result
-                if (granted.contains(stepsPermission)) {
-                    val steps = result[StepsRecord.COUNT_TOTAL]?.toInt() ?: 0
-                    if (steps in 1..200000) day(date).put("steps", steps)
-                }
-                if (granted.contains(distancePermission)) {
-                    val meters = result[DistanceRecord.DISTANCE_TOTAL]?.inMeters?.roundToInt() ?: 0
-                    if (meters in 1..200000) day(date).put("distanceM", meters)
-                }
-                if (granted.contains(caloriesPermission)) {
-                    val calories = result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.roundToInt() ?: 0
-                    if (calories in 1..20000) day(date).put("activeCalories", calories)
-                }
-            }
+        if (granted.contains(stepsPermission)) {
+            putDaily(readAll(client, StepsRecord::class, start, end), zone, ::day, "steps", 1.0..200000.0, { it.count.toDouble() }, { it.startTime to it.endTime }, { it.metadata.dataOrigin.packageName })
+        }
+        if (granted.contains(distancePermission)) {
+            putDaily(readAll(client, DistanceRecord::class, start, end), zone, ::day, "distanceM", 1.0..200000.0, { it.distance.inMeters }, { it.startTime to it.endTime }, { it.metadata.dataOrigin.packageName })
+        }
+        if (granted.contains(caloriesPermission)) {
+            putDaily(readAll(client, ActiveCaloriesBurnedRecord::class, start, end), zone, ::day, "activeCalories", 1.0..20000.0, { it.energy.inKilocalories }, { it.startTime to it.endTime }, { it.metadata.dataOrigin.packageName })
+        }
+        if (granted.contains(sleepPermission)) {
+            val sleepStart = today.minusDays(28).atStartOfDay(zone).toInstant()
+            putSleep(readAll(client, SleepSessionRecord::class, sleepStart, end), zone, today, ::day)
         }
 
         val activities = JSONArray()
@@ -157,7 +153,7 @@ object HealthReader {
             val sessionCalories = if (granted.contains(caloriesPermission)) readAll(client, ActiveCaloriesBurnedRecord::class, start, end) else emptyList()
             val elevation = if (granted.contains(elevationPermission)) readAll(client, ElevationGainedRecord::class, start, end) else emptyList()
             sessions.forEach { session ->
-                val item = activityJson(session, zone, heart, speed, sessionDistance, sessionCalories, elevation) ?: return@forEach
+                val item = activityJson(session, zone, heart, speed, sessionDistance, sessionCalories, elevation, samsung) ?: return@forEach
                 activities.put(item)
             }
         }
@@ -167,10 +163,112 @@ object HealthReader {
             if (obj.length() > 0) daysJson.put(date.toString(), obj)
         }
         return JSONObject()
-            .put("source", "health-connect")
+            .put("source", "samsung-health")
             .put("days", daysJson)
             .put("activities", activities)
             .toString()
+    }
+
+    private fun putSleep(
+        sessions: List<SleepSessionRecord>,
+        zone: ZoneId,
+        today: LocalDate,
+        day: (LocalDate) -> JSONObject
+    ) {
+        val earliest = today.minusDays(27)
+        val byOrigin = HashMap<Pair<LocalDate, String>, Int>()
+        sessions.forEach { session ->
+            val minutes = asleepMinutes(session)
+            if (minutes <= 0) return@forEach
+            val wake = if (session.endZoneOffset != null) {
+                session.endTime.atOffset(session.endZoneOffset).toLocalDate()
+            } else {
+                session.endTime.atZone(zone).toLocalDate()
+            }
+            if (wake.isBefore(earliest) || wake.isAfter(today)) return@forEach
+            val origin = session.metadata.dataOrigin.packageName.ifEmpty { "unknown" }
+            val bucket = wake to origin
+            byOrigin[bucket] = (byOrigin[bucket] ?: 0) + minutes
+        }
+        val best = HashMap<LocalDate, Int>()
+        byOrigin.forEach { (bucket, minutes) ->
+            val current = best[bucket.first]
+            if (current == null || minutes > current) best[bucket.first] = minutes
+        }
+        best.forEach { (date, minutes) ->
+            val capped = minutes.coerceIn(1, 24 * 60)
+            day(date).put("sleepMin", capped)
+        }
+    }
+
+    private fun asleepMinutes(session: SleepSessionRecord): Int {
+        val stages = session.stages
+        val asleep = stages.filter { stage ->
+            stage.stage == SleepSessionRecord.STAGE_TYPE_SLEEPING ||
+                stage.stage == SleepSessionRecord.STAGE_TYPE_LIGHT ||
+                stage.stage == SleepSessionRecord.STAGE_TYPE_DEEP ||
+                stage.stage == SleepSessionRecord.STAGE_TYPE_REM
+        }
+        val seconds = if (asleep.isNotEmpty()) {
+            asleep.sumOf { stage -> ChronoUnit.SECONDS.between(stage.startTime, stage.endTime).coerceAtLeast(0) }
+        } else if (stages.isEmpty() || stages.all { it.stage == SleepSessionRecord.STAGE_TYPE_UNKNOWN }) {
+            ChronoUnit.SECONDS.between(session.startTime, session.endTime).coerceAtLeast(0)
+        } else {
+            0L
+        }
+        return (seconds / 60.0).roundToInt().coerceIn(0, 24 * 60)
+    }
+
+    private fun <T> putDaily(
+        records: List<T>,
+        zone: ZoneId,
+        day: (LocalDate) -> JSONObject,
+        key: String,
+        allowed: ClosedFloatingPointRange<Double>,
+        amountOf: (T) -> Double,
+        spanOf: (T) -> Pair<Instant, Instant>,
+        originOf: (T) -> String
+    ) {
+        maxByOrigin(records, zone, amountOf, spanOf, originOf).forEach { (date, value) ->
+            if (value in allowed) day(date).put(key, value.roundToInt())
+        }
+    }
+
+    private fun <T> maxByOrigin(
+        records: List<T>,
+        zone: ZoneId,
+        amountOf: (T) -> Double,
+        spanOf: (T) -> Pair<Instant, Instant>,
+        originOf: (T) -> String
+    ): Map<LocalDate, Double> {
+        val byOrigin = HashMap<Pair<LocalDate, String>, Double>()
+        records.forEach { record ->
+            val amount = amountOf(record)
+            if (amount <= 0.0) return@forEach
+            val (start, end) = spanOf(record)
+            if (!end.isAfter(start)) return@forEach
+            val origin = originOf(record).ifEmpty { "unknown" }
+            val startDate = start.atZone(zone).toLocalDate()
+            val endDate = end.minusMillis(1).atZone(zone).toLocalDate()
+            val whole = end.toEpochMilli() - start.toEpochMilli()
+            var cursor = startDate
+            while (!cursor.isAfter(endDate)) {
+                val from = maxOf(start, cursor.atStartOfDay(zone).toInstant()).toEpochMilli()
+                val to = minOf(end, cursor.plusDays(1).atStartOfDay(zone).toInstant()).toEpochMilli()
+                if (to > from) {
+                    val share = if (startDate == endDate) amount else amount * (to - from).toDouble() / whole.toDouble()
+                    val bucket = cursor to origin
+                    byOrigin[bucket] = (byOrigin[bucket] ?: 0.0) + share
+                }
+                cursor = cursor.plusDays(1)
+            }
+        }
+        val out = HashMap<LocalDate, Double>()
+        byOrigin.forEach { (bucket, value) ->
+            val current = out[bucket.first]
+            if (current == null || value > current) out[bucket.first] = value
+        }
+        return out
     }
 
     private fun activityJson(
@@ -180,9 +278,14 @@ object HealthReader {
         speed: List<SpeedRecord>,
         distance: List<DistanceRecord>,
         calories: List<ActiveCaloriesBurnedRecord>,
-        elevation: List<ElevationGainedRecord>
+        elevation: List<ElevationGainedRecord>,
+        samsung: Boolean
     ): JSONObject? {
-        val typeId = kinds[session.exerciseType] ?: return null
+        val typeId = if (samsung && session.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_BOXING) {
+            "boxing"
+        } else {
+            kinds[session.exerciseType]
+        } ?: return null
         val id = session.metadata.id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
         if (id.isEmpty()) return null
         val local = if (session.startZoneOffset != null) {
