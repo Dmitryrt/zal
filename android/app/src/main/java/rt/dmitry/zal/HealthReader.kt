@@ -104,7 +104,7 @@ object HealthReader {
                     activity.launchHealthPermission(permissions)
                     return@launch
                 }
-                val json = withContext(Dispatchers.IO) { readPayload(client, granted) }
+                val json = withContext(Dispatchers.IO) { readPayload(client, granted, samsung) }
                 if (samsung) {
                     val parsed = JSONObject(json)
                     val daysEmpty = parsed.optJSONObject("days")?.length() ?: 0
@@ -120,7 +120,7 @@ object HealthReader {
         }
     }
 
-    private suspend fun readPayload(client: HealthConnectClient, granted: Set<String>): String {
+    private suspend fun readPayload(client: HealthConnectClient, granted: Set<String>, samsung: Boolean): String {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val start = today.minusDays(27).atStartOfDay(zone).toInstant()
@@ -152,7 +152,7 @@ object HealthReader {
             val sessionCalories = if (granted.contains(caloriesPermission)) readAll(client, ActiveCaloriesBurnedRecord::class, start, end) else emptyList()
             val elevation = if (granted.contains(elevationPermission)) readAll(client, ElevationGainedRecord::class, start, end) else emptyList()
             sessions.forEach { session ->
-                val item = activityJson(session, zone, heart, speed, sessionDistance, sessionCalories, elevation) ?: return@forEach
+                val item = activityJson(session, zone, heart, speed, sessionDistance, sessionCalories, elevation, samsung) ?: return@forEach
                 activities.put(item)
             }
         }
@@ -277,9 +277,14 @@ object HealthReader {
         speed: List<SpeedRecord>,
         distance: List<DistanceRecord>,
         calories: List<ActiveCaloriesBurnedRecord>,
-        elevation: List<ElevationGainedRecord>
+        elevation: List<ElevationGainedRecord>,
+        samsung: Boolean
     ): JSONObject? {
-        val typeId = kinds[session.exerciseType] ?: return null
+        val typeId = if (samsung && session.exerciseType == ExerciseSessionRecord.EXERCISE_TYPE_BOXING) {
+            "boxing"
+        } else {
+            kinds[session.exerciseType]
+        } ?: return null
         val id = session.metadata.id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
         if (id.isEmpty()) return null
         val local = if (session.startZoneOffset != null) {
