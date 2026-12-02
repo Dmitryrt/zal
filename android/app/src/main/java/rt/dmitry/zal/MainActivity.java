@@ -68,6 +68,8 @@ public class MainActivity extends ComponentActivity {
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.clearCache(true);
         webView.addJavascriptInterface(new HealthBridge(), "ZalHealth");
         if (samsungHealth()) webView.addJavascriptInterface(new SamsungBridge(), "ZalSamsung");
         else webView.addJavascriptInterface(new GarminBridge(), "ZalGarmin");
@@ -89,7 +91,7 @@ public class MainActivity extends ComponentActivity {
             }
         });
         webView.setBackgroundColor(Color.BLACK);
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html?v=13");
     }
 
     @Override
