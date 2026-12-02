@@ -388,6 +388,25 @@
     .stat-card .value.over { color: var(--ring-over); }
     .stat-card .value.sleep-done { color: var(--ring-sleep); }
     .stat-card .value.water-done { color: #64d2ff; }
+    .water-step {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--fill);
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.45rem;
+      font-weight: 650;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .water-step:disabled { opacity: 0.35; }
+    .water-step:active:not(:disabled) { opacity: 0.6; }
+    .water-amount { flex: 1; text-align: center; }
     .sleep-fields {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1172,17 +1191,16 @@
         </span>
         <span class="value" id="sleep-value">0 ч / 8 ч</span>
       </button>
-      <button class="stat-card" id="water-card" type="button">
+      <div class="stat-card" id="water-card" role="group" aria-label="Вода">
         <span class="stat-icon water" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2.5s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>
           </svg>
         </span>
-        <span class="stat-copy">
-          <span class="label" id="water-label">Вода</span>
-        </span>
-        <span class="value" id="water-value">0 мл / 2 000 мл</span>
-      </button>
+        <button class="water-step" id="water-minus" type="button" aria-label="Убрать стакан">−</button>
+        <span class="value water-amount" id="water-value">0 мл / 2 000 мл</span>
+        <button class="water-step" id="water-plus" type="button" aria-label="Добавить стакан">+</button>
+      </div>
     </div>
 
     <div class="day-workouts hidden" id="day-workouts"></div>
@@ -1558,8 +1576,8 @@
       const sleepHoursInput = document.getElementById("sleep-hours");
       const sleepMinutesInput = document.getElementById("sleep-minutes");
       const sleepGoalInput = document.getElementById("sleep-goal-input");
-      const waterCard = document.getElementById("water-card");
-      const waterLabel = document.getElementById("water-label");
+      const waterMinus = document.getElementById("water-minus");
+      const waterPlus = document.getElementById("water-plus");
       const waterValue = document.getElementById("water-value");
       const waterGoalInput = document.getElementById("water-goal-input");
       const waterGlassInput = document.getElementById("water-glass-input");
@@ -2604,11 +2622,9 @@
         sleepValue.textContent = `${formatSleep(sleep)} / ${formatSleep(sleepGoalMin)}`;
         sleepValue.classList.toggle("sleep-done", sleep >= sleepGoalMin && sleepGoalMin > 0);
         const water = waterFor(selectedKey);
-        waterLabel.textContent = selectedKey === today
-          ? "Вода сегодня"
-          : `Вода, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`;
         waterValue.textContent = `${formatWater(water)} / ${formatWater(waterGoalMl)}`;
         waterValue.classList.toggle("water-done", water >= waterGoalMl && waterGoalMl > 0);
+        waterMinus.disabled = water <= 0;
 
         const workouts = workoutsFor(selectedKey);
         const hasWorkouts = workouts.length > 0;
@@ -3281,12 +3297,17 @@
       sleepCard.addEventListener("click", () => {
         openSleepEditor(selectedKey);
       });
-      waterCard.addEventListener("click", () => {
-        const next = Math.min(20000, waterFor(selectedKey) + glassMl);
+      function changeWater(sign) {
+        const current = waterFor(selectedKey);
+        const next = Math.min(20000, Math.max(0, current + sign * glassMl));
+        if (next === current) return;
         stampDay(selectedKey, currentRecord(selectedKey, { waterMl: next }));
         writeDay(selectedKey);
         render();
-      });
+      }
+
+      waterMinus.addEventListener("click", () => changeWater(-1));
+      waterPlus.addEventListener("click", () => changeWater(1));
 
       function openSleepEditor(key) {
         selectedKey = key;
