@@ -230,6 +230,7 @@ KIND_BY_TYPE = {
     "backcountry_snowboarding": "snowboard",
     "wakeboarding": "wakeboard",
     "strength_training": "gym",
+    "boxing": "boxing",
     "stand_up_paddleboarding": "sup",
     "running": "run",
     "street_running": "run",

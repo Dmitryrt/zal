@@ -57,6 +57,7 @@ object GarminPull {
         "backcountry_snowboarding" to "snowboard",
         "wakeboarding" to "wakeboard",
         "strength_training" to "gym",
+        "boxing" to "boxing",
         "stand_up_paddleboarding" to "sup",
         "running" to "run",
         "street_running" to "run",
