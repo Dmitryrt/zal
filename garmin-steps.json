@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-04T10:20:05Z",
+  "updatedAt": "2026-12-04T19:16:07Z",
   "days": {
     "2026-11-07": {
       "steps": 14336,
@@ -137,9 +137,9 @@
       "distanceM": 6934
     },
     "2026-12-04": {
-      "steps": 2373,
-      "activeCalories": 131,
-      "distanceM": 1913
+      "steps": 8286,
+      "activeCalories": 850,
+      "distanceM": 6811
     }
   },
   "activities": [
@@ -219,6 +219,18 @@
         "calories": 516,
         "avgHr": 129,
         "maxHr": 174
+      }
+    },
+    {
+      "garminId": "25292562132",
+      "date": "2026-12-04",
+      "typeId": "gym",
+      "stats": {
+        "start": "21:04",
+        "durationSec": 4073,
+        "calories": 644,
+        "avgHr": 133,
+        "maxHr": 170
       }
     }
   ]
