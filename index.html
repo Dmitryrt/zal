@@ -1894,6 +1894,16 @@
         return counts;
       }
 
+      function bestMonthCount(typeId) {
+        const { year, month } = periodOfSelected();
+        const peaks = monthCounts(typeId, year);
+        const monthIndex = Number(month.slice(5, 7)) - 1;
+        return {
+          inMonth: peaks[monthIndex] || 0,
+          inYear: Math.max(0, ...peaks)
+        };
+      }
+
       function recordChartSpec(id) {
         if (id === "steps") {
           return { title: "Шаги", hint: "максимум за месяц", peaks: (year) => monthPeaks(stepsFor, year), format: formatCount };
@@ -2647,7 +2657,7 @@
         const calories = bestInPeriod(caloriesFor);
         const snowboard = bestWorkout("snowboard", "distanceM");
         const bike = bestWorkout("bike", "distanceM");
-        const cardio = typeCount("cardio");
+        const cardio = bestMonthCount("cardio");
         const rows = [
           {
             name: "Шаги",
