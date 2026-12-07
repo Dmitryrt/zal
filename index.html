@@ -190,7 +190,7 @@
       pointer-events: auto;
     }
 
-    .week-row.current:has(.cardio-mark) {
+    .week-row.current:has(.day-badges) {
       max-height: 60px;
       padding-top: 8px;
     }
@@ -260,29 +260,45 @@
       pointer-events: none;
     }
 
-    .cardio-mark {
+    .day-badges {
       position: absolute;
       z-index: 2;
       top: -7px;
       left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+    .calendar.expanded .day.today .day-badges {
+      transform: translateX(calc(-50% + 8px));
+    }
+    .calendar.expanded .day.today:has(.cardio-mark):has(.beer-mark)::after {
+      transform: translateX(calc(-50% - 14px));
+    }
+    .calendar.expanded .day.today:has(.cardio-mark):has(.beer-mark) .day-badges {
+      transform: translateX(calc(-50% + 6px));
+    }
+    .cardio-mark,
+    .beer-mark {
       width: 12px;
       height: 12px;
       display: grid;
       place-items: center;
-      pointer-events: none;
-      transform: translateX(-50%);
       filter: drop-shadow(0 0 1px #000);
     }
-    .calendar.expanded .day.today .cardio-mark {
-      transform: translateX(calc(-50% + 8px));
-    }
-    .day.muted .cardio-mark { opacity: 0.45; }
-    .day .cardio-mark svg {
+    .day.muted .day-badges { opacity: 0.45; }
+    .day .cardio-mark svg,
+    .beer-mark img {
       position: static;
       inset: auto;
       width: 12px;
       height: 12px;
       margin: 0;
+      object-fit: cover;
+      border-radius: 2px;
+      pointer-events: none;
     }
 
     .day.muted.has-marks .num { opacity: 0.45; }
@@ -2069,7 +2085,7 @@
       function marksFor(key) {
         const workouts = workoutsFor(key);
         for (let i = workouts.length - 1; i >= 0; i--) {
-          if (workouts[i].typeId === "cardio") continue;
+          if (workouts[i].typeId === "cardio" || workouts[i].typeId === "beer") continue;
           const kind = typeById(workouts[i].typeId);
           if (kind && kind.image) return [kind];
         }
@@ -2078,6 +2094,10 @@
 
       function hasCardio(key) {
         return workoutsFor(key).some((item) => item.typeId === "cardio");
+      }
+
+      function hasBeer(key) {
+        return workoutsFor(key).some((item) => item.typeId === "beer");
       }
 
       function dayPayload(key) {
@@ -2483,11 +2503,28 @@
               num.textContent = date.getDate();
             }
             btn.appendChild(num);
-            if (hasCardio(key)) {
-              const heart = document.createElement("span");
-              heart.className = "cardio-mark";
-              heart.innerHTML = '<svg viewBox="0 0 24 24" fill="#ff2d3a" aria-hidden="true"><path d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z"/></svg>';
-              btn.appendChild(heart);
+            const cardio = hasCardio(key);
+            const beer = hasBeer(key);
+            if (cardio || beer) {
+              const badges = document.createElement("span");
+              badges.className = "day-badges";
+              if (cardio) {
+                const heart = document.createElement("span");
+                heart.className = "cardio-mark";
+                heart.innerHTML = '<svg viewBox="0 0 24 24" fill="#ff2d3a" aria-hidden="true"><path d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z"/></svg>';
+                badges.appendChild(heart);
+              }
+              if (beer) {
+                const mark = document.createElement("span");
+                mark.className = "beer-mark";
+                const img = document.createElement("img");
+                const kind = typeById("beer");
+                img.src = kind ? kind.image : "";
+                img.alt = "";
+                mark.appendChild(img);
+                badges.appendChild(mark);
+              }
+              btn.appendChild(badges);
             }
             row.appendChild(btn);
           });
