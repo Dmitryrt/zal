@@ -1788,7 +1788,7 @@
       }
 
       function otherKinds() {
-        return OTHER_KIND_IDS.map(typeById).filter(Boolean);
+        return OTHER_KIND_IDS.map(typeById).filter((kind) => kind && !frequentIds.includes(kind.id));
       }
 
       function kindPicture(kind, size) {
