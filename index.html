@@ -1070,19 +1070,6 @@
     }
     .kind-meta svg { color: #636366; }
 
-    .kind-section {
-      width: 100%;
-      height: 54px;
-      border-radius: 18px;
-      background: #2c2c2e;
-      color: #fff;
-      font-weight: 600;
-      font-size: 1.02rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 10px 0;
-    }
 
     .day-workouts {
       flex: 0 0 auto;
@@ -1465,6 +1452,12 @@
           <path d="M12 5v14M5 12h14"/>
         </svg>
       </button>
+      <button class="catalog-create" id="other-btn" type="button">
+        Другое
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </button>
       <div class="kind-list" id="kind-list"></div>
       <p class="catalog-hint hidden" id="catalog-hint">Добавьте тренировки, которыми часто занимаетесь</p>
     </div>
@@ -1788,8 +1781,14 @@
         return frequentIds.map(typeById).filter(Boolean);
       }
 
+      const OTHER_KIND_IDS = ["cardio", "beer", "illness"];
+
       function unusedKinds() {
-        return KINDS.filter((kind) => !frequentIds.includes(kind.id));
+        return KINDS.filter((kind) => !OTHER_KIND_IDS.includes(kind.id) && !frequentIds.includes(kind.id));
+      }
+
+      function otherKinds() {
+        return OTHER_KIND_IDS.map(typeById).filter(Boolean);
       }
 
       function kindPicture(kind, size) {
@@ -2670,23 +2669,9 @@
         return row;
       }
 
-      const OTHER_KIND_IDS = ["cardio", "beer", "illness"];
-
       function renderKinds() {
         const frequent = frequentKinds();
-        const main = frequent.filter((kind) => !OTHER_KIND_IDS.includes(kind.id));
-        const other = OTHER_KIND_IDS.map((id) => frequent.find((kind) => kind.id === id)).filter(Boolean);
-        const nodes = main.map((kind) => kindRow(kind, { showCount: true, canRemove: true }));
-        if (other.length) {
-          const title = document.createElement("div");
-          title.className = "kind-section";
-          title.textContent = "Другое";
-          nodes.push(title);
-          other.forEach((kind) => {
-            nodes.push(kindRow(kind, { showCount: true, canRemove: true }));
-          });
-        }
-        kindList.replaceChildren(...nodes);
+        kindList.replaceChildren(...frequent.map((kind) => kindRow(kind, { showCount: true, canRemove: true })));
         catalogHint.classList.toggle("hidden", frequent.length > 0);
       }
 
@@ -2781,8 +2766,18 @@
         }));
       }
 
-      function renderPicker() {
-        pickerList.replaceChildren(...unusedKinds().map((kind) => kindRow(kind, { showCount: false })));
+      function renderPicker(kinds) {
+        pickerList.replaceChildren(...kinds.map((kind) => kindRow(kind, { showCount: false })));
+      }
+
+      function openKindPicker(title, kinds) {
+        if (!kinds.length) {
+          toast("Все виды уже в списке");
+          return;
+        }
+        document.getElementById("picker-title").textContent = title;
+        renderPicker(kinds);
+        openSheet(pickerEl);
       }
 
       function removeFrequent(id) {
@@ -3868,12 +3863,10 @@
         closeSheet(catalogEl);
       });
       document.getElementById("create-workout-btn").addEventListener("click", () => {
-        if (!unusedKinds().length) {
-          toast("Все виды уже в списке");
-          return;
-        }
-        renderPicker();
-        openSheet(pickerEl);
+        openKindPicker("Вид тренировки", unusedKinds());
+      });
+      document.getElementById("other-btn").addEventListener("click", () => {
+        openKindPicker("Другое", otherKinds());
       });
       document.getElementById("picker-close").addEventListener("click", () => {
         closeSheet(pickerEl);
