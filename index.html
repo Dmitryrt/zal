@@ -1071,16 +1071,18 @@
     .kind-meta svg { color: #636366; }
 
     .kind-section {
-      min-height: 48px;
-      display: flex;
-      align-items: flex-end;
-      padding: 18px 6px 6px;
-      color: #8e8e93;
+      width: 100%;
+      height: 54px;
+      border-radius: 18px;
+      background: #2c2c2e;
+      color: #fff;
+      font-weight: 600;
       font-size: 1.02rem;
-      font-weight: 650;
-      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
     }
-    .kind-row.nested { padding-left: 22px; }
 
     .day-workouts {
       flex: 0 0 auto;
@@ -1527,7 +1529,7 @@
         { id: "walk", name: "Ходьба", image: "./kind-walk.jpg?v=1", mascot: "./mascot-walk.jpg?v=1" },
         { id: "boxing", name: "Бокс", image: "./kind-boxing.jpg?v=1", mascot: "./mascot-boxing.jpg?v=1" },
         { id: "beer", name: "Пивасик", image: "./kind-beer.jpg?v=1", mascot: "./mascot-beer.jpg?v=1" },
-        { id: "illness", name: "Болезнь", image: "./kind-illness.jpg?v=1", mascot: "./kind-illness.jpg?v=1" }
+        { id: "illness", name: "Болезнь", image: "./kind-illness.jpg?v=2", mascot: "./mascot-illness.jpg?v=1" }
       ];
       const KIND_IDS = new Set(KINDS.map((row) => row.id));
 
@@ -2681,9 +2683,7 @@
           title.textContent = "Другое";
           nodes.push(title);
           other.forEach((kind) => {
-            const row = kindRow(kind, { showCount: true, canRemove: true });
-            row.classList.add("nested");
-            nodes.push(row);
+            nodes.push(kindRow(kind, { showCount: true, canRemove: true }));
           });
         }
         kindList.replaceChildren(...nodes);
