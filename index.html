@@ -1070,6 +1070,18 @@
     }
     .kind-meta svg { color: #636366; }
 
+    .kind-section {
+      min-height: 48px;
+      display: flex;
+      align-items: flex-end;
+      padding: 18px 6px 6px;
+      color: #8e8e93;
+      font-size: 1.02rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .kind-row.nested { padding-left: 22px; }
+
     .day-workouts {
       flex: 0 0 auto;
       display: flex;
@@ -2643,9 +2655,25 @@
         return row;
       }
 
+      const OTHER_KIND_IDS = new Set(["cardio", "beer"]);
+
       function renderKinds() {
         const frequent = frequentKinds();
-        kindList.replaceChildren(...frequent.map((kind) => kindRow(kind, { showCount: true, canRemove: true })));
+        const main = frequent.filter((kind) => !OTHER_KIND_IDS.has(kind.id));
+        const other = frequent.filter((kind) => OTHER_KIND_IDS.has(kind.id));
+        const nodes = main.map((kind) => kindRow(kind, { showCount: true, canRemove: true }));
+        if (other.length) {
+          const title = document.createElement("div");
+          title.className = "kind-section";
+          title.textContent = "Другое";
+          nodes.push(title);
+          other.forEach((kind) => {
+            const row = kindRow(kind, { showCount: true, canRemove: true });
+            row.classList.add("nested");
+            nodes.push(row);
+          });
+        }
+        kindList.replaceChildren(...nodes);
         catalogHint.classList.toggle("hidden", frequent.length > 0);
       }
 
