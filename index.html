@@ -1526,7 +1526,8 @@
         { id: "run", name: "Бег", image: "./kind-run.jpg?v=1", mascot: "./mascot-run.jpg?v=1" },
         { id: "walk", name: "Ходьба", image: "./kind-walk.jpg?v=1", mascot: "./mascot-walk.jpg?v=1" },
         { id: "boxing", name: "Бокс", image: "./kind-boxing.jpg?v=1", mascot: "./mascot-boxing.jpg?v=1" },
-        { id: "beer", name: "Пивасик", image: "./kind-beer.jpg?v=1", mascot: "./mascot-beer.jpg?v=1" }
+        { id: "beer", name: "Пивасик", image: "./kind-beer.jpg?v=1", mascot: "./mascot-beer.jpg?v=1" },
+        { id: "illness", name: "Болезнь", image: "./kind-illness.jpg?v=1", mascot: "./kind-illness.jpg?v=1" }
       ];
       const KIND_IDS = new Set(KINDS.map((row) => row.id));
 
@@ -1589,6 +1590,7 @@
       let stepGoal = DEFAULT_GOAL;
       let days = {};
       let frequentIds = [];
+      let illnessSeeded = false;
       let pendingFrequent = [];
       let syncingFrequent = false;
       let exercises = [];
@@ -1766,7 +1768,8 @@
           exercises,
           measurements,
           measureMonths,
-          catalogVersion: CATALOG_VERSION
+          catalogVersion: CATALOG_VERSION,
+          illnessSeeded
         }));
         setUrl();
       }
@@ -2223,6 +2226,16 @@
         syncPendingFrequent();
       }
 
+      function seedIllnessFavorite() {
+        if (illnessSeeded) return;
+        illnessSeeded = true;
+        if (frequentIds.includes("illness")) {
+          persistLocal();
+          return;
+        }
+        queueFrequent("add", "illness");
+      }
+
       function cleanMeasure(value) {
         return cleanBodyWeight(value);
       }
@@ -2655,12 +2668,12 @@
         return row;
       }
 
-      const OTHER_KIND_IDS = new Set(["cardio", "beer"]);
+      const OTHER_KIND_IDS = ["cardio", "beer", "illness"];
 
       function renderKinds() {
         const frequent = frequentKinds();
-        const main = frequent.filter((kind) => !OTHER_KIND_IDS.has(kind.id));
-        const other = frequent.filter((kind) => OTHER_KIND_IDS.has(kind.id));
+        const main = frequent.filter((kind) => !OTHER_KIND_IDS.includes(kind.id));
+        const other = OTHER_KIND_IDS.map((id) => frequent.find((kind) => kind.id === id)).filter(Boolean);
         const nodes = main.map((kind) => kindRow(kind, { showCount: true, canRemove: true }));
         if (other.length) {
           const title = document.createElement("div");
@@ -3995,11 +4008,14 @@
       if (stored.catalogVersion === CATALOG_VERSION) {
         pendingFrequent = normalizePending(stored.pendingFrequent);
         frequentIds = frequentFrom(normalizeFrequent(stored.frequentIds));
+        illnessSeeded = stored.illnessSeeded === true;
       } else {
         frequentIds = [];
         pendingFrequent = [];
+        illnessSeeded = false;
         cleanDayWorkouts();
       }
+      seedIllnessFavorite();
       seedLocal = Boolean(Object.keys(days).length || stepGoal !== DEFAULT_GOAL || frequentIds.length || exercises.length || Object.keys(measurements).length || measureMonths.length > 1);
       persistLocal();
       render();

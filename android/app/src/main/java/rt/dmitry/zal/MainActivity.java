@@ -89,7 +89,7 @@ public class MainActivity extends ComponentActivity {
             }
         });
         webView.setBackgroundColor(Color.BLACK);
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html?v=18");
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html?v=19");
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
