@@ -201,11 +201,6 @@
       padding-top: 8px;
     }
 
-    .calendar.expanded .day.muted {
-      visibility: hidden;
-      pointer-events: none;
-    }
-
     .calendar.expanded .week-row:not(:has(.day:not(.muted))) {
       max-height: 0;
       padding-top: 0;
@@ -277,7 +272,6 @@
     .calendar.expanded .day.today .cardio-mark {
       transform: translateX(calc(-50% + 8px));
     }
-    .day.muted .cardio-mark { opacity: 0.45; }
     .day .cardio-mark svg {
       position: static;
       inset: auto;
@@ -286,9 +280,7 @@
       margin: 0;
     }
 
-    .day.muted.has-marks .num { opacity: 0.45; }
-
-    .day.muted { color: var(--dim); }
+    .day.muted { opacity: 0.38; }
     .day.today:not(.selected) .num {
       color: var(--ring);
       font-weight: 650;
