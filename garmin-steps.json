@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T06:25:14Z",
+  "updatedAt": "2026-12-25T14:52:45Z",
   "days": {
     "2026-11-28": {
       "steps": 8922,
@@ -125,9 +125,9 @@
       "distanceM": 2899
     },
     "2026-12-25": {
-      "steps": 114,
-      "activeCalories": 16,
-      "distanceM": 91
+      "steps": 2322,
+      "activeCalories": 1227,
+      "distanceM": 1907
     }
   },
   "activities": [
@@ -217,6 +217,25 @@
         "elevationLossM": 1634,
         "maxElevationM": 833,
         "laps": 8
+      }
+    },
+    {
+      "garminId": "25501078767",
+      "date": "2026-12-25",
+      "typeId": "snowboard",
+      "stats": {
+        "start": "11:09",
+        "durationSec": 13510,
+        "distanceM": 22943,
+        "calories": 1147,
+        "avgHr": 103,
+        "maxHr": 150,
+        "avgSpeed": 1.7,
+        "maxSpeed": 11.66,
+        "elevationGainM": 2607,
+        "elevationLossM": 2625,
+        "maxElevationM": 843,
+        "laps": 10
       }
     }
   ]
