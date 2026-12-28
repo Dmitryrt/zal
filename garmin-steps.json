@@ -1,65 +1,77 @@
 {
-  "updatedAt": "2026-12-28T11:51:44Z",
+  "updatedAt": "2026-12-28T12:47:50Z",
   "days": {
     "2026-12-01": {
       "steps": 10289,
       "activeCalories": 827,
-      "distanceM": 8339
+      "distanceM": 8339,
+      "restingHr": 59
     },
     "2026-12-02": {
       "steps": 8220,
       "activeCalories": 432,
-      "distanceM": 6739
+      "distanceM": 6739,
+      "restingHr": 54
     },
     "2026-12-03": {
       "steps": 8538,
       "activeCalories": 523,
-      "distanceM": 6934
+      "distanceM": 6934,
+      "restingHr": 62
     },
     "2026-12-04": {
       "steps": 11461,
       "activeCalories": 1038,
-      "distanceM": 9355
+      "distanceM": 9355,
+      "restingHr": 57
     },
     "2026-12-05": {
       "steps": 8830,
       "activeCalories": 434,
-      "distanceM": 7085
+      "distanceM": 7085,
+      "restingHr": 62
     },
     "2026-12-06": {
       "steps": 8289,
       "activeCalories": 361,
-      "distanceM": 6680
+      "distanceM": 6680,
+      "restingHr": 56
     },
     "2026-12-07": {
       "steps": 8295,
       "activeCalories": 438,
-      "distanceM": 6705
+      "distanceM": 6705,
+      "restingHr": 57
     },
     "2026-12-08": {
       "steps": 11467,
       "activeCalories": 938,
-      "distanceM": 9329
+      "distanceM": 9329,
+      "restingHr": 59
     },
     "2026-12-09": {
       "steps": 5860,
       "activeCalories": 325,
-      "distanceM": 4694
+      "distanceM": 4694,
+      "restingHr": 69
     },
     "2026-12-10": {
       "steps": 5400,
       "activeCalories": 305,
-      "distanceM": 4325
+      "distanceM": 4325,
+      "restingHr": 57
     },
     "2026-12-11": {
       "steps": 4892,
       "activeCalories": 199,
-      "distanceM": 3933
+      "distanceM": 3933,
+      "restingHr": 60
     },
     "2026-12-12": {
       "steps": 40,
       "activeCalories": 1,
-      "distanceM": 32
+      "distanceM": 32,
+      "restingHr": 81
     },
     "2026-12-13": {
       "activeCalories": 0
@@ -87,42 +99,50 @@
     "2026-12-20": {
       "steps": 6054,
       "activeCalories": 400,
-      "distanceM": 4907
+      "distanceM": 4907,
+      "restingHr": 64
     },
     "2026-12-21": {
       "steps": 7918,
       "activeCalories": 337,
-      "distanceM": 6342
+      "distanceM": 6342,
+      "restingHr": 60
     },
     "2026-12-22": {
       "steps": 6638,
       "activeCalories": 326,
-      "distanceM": 5376
+      "distanceM": 5376,
+      "restingHr": 62
     },
     "2026-12-23": {
       "steps": 10808,
       "activeCalories": 1624,
-      "distanceM": 8735
+      "distanceM": 8735,
+      "restingHr": 66
     },
     "2026-12-24": {
       "steps": 3619,
       "activeCalories": 2492,
-      "distanceM": 2899
+      "distanceM": 2899,
+      "restingHr": 66
     },
     "2026-12-25": {
       "steps": 4301,
       "activeCalories": 2208,
-      "distanceM": 3492
+      "distanceM": 3492,
+      "restingHr": 67
     },
     "2026-12-26": {
       "steps": 5050,
       "activeCalories": 376,
-      "distanceM": 4060
+      "distanceM": 4060,
+      "restingHr": 63
     },
     "2026-12-27": {
       "steps": 744,
       "activeCalories": 41,
-      "distanceM": 596
+      "distanceM": 596,
+      "restingHr": 68
     }
   },
   "activities": [
