@@ -1834,18 +1834,18 @@
 
       function typeCount(typeId) {
         const selected = parseKey(selectedKey);
-        const year = String(selected.getFullYear());
-        const month = `${year}-${pad(selected.getMonth() + 1)}`;
+        const month = `${selected.getFullYear()}-${pad(selected.getMonth() + 1)}`;
+        const previous = new Date(selected.getFullYear(), selected.getMonth() - 1, 1);
+        const prevMonth = `${previous.getFullYear()}-${pad(previous.getMonth() + 1)}`;
         let inMonth = 0;
-        let inYear = 0;
+        let inPrev = 0;
         Object.keys(days).forEach((key) => {
-          if (!key.startsWith(year)) return;
           const matches = workoutsFor(key).filter((item) => item.typeId === typeId).length;
           if (!matches) return;
-          inYear += matches;
           if (key.startsWith(month)) inMonth += matches;
+          else if (key.startsWith(prevMonth)) inPrev += matches;
         });
-        return { inMonth, inYear };
+        return { inMonth, inPrev };
       }
 
       function periodOfSelected() {
@@ -2650,8 +2650,8 @@
         if (showCount) {
           const counts = typeCount(kind.id);
           const count = document.createElement("span");
-          count.textContent = `${counts.inMonth}/${counts.inYear}`;
-          count.title = `${counts.inMonth} за месяц, ${counts.inYear} за год`;
+          count.textContent = `${counts.inMonth}/${counts.inPrev}`;
+          count.title = `${counts.inMonth} за месяц, ${counts.inPrev} за предыдущий месяц`;
           meta.append(count);
         }
         if (canRemove) {
