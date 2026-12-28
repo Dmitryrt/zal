@@ -21,6 +21,12 @@ object GarminPull {
         "activeCalories",
         "activeKcal"
     )
+    private val restingHrKeys = listOf(
+        "restingValue",
+        "restingHeartRate",
+        "resting_heart_rate",
+        "restingHr"
+    )
     private val distanceKeys = listOf(
         "totalDistanceMeters",
         "totalDistanceInMeters",
@@ -100,10 +106,12 @@ object GarminPull {
         if (last != null) throw last
         val start = steps.keys.minOrNull() ?: today.minusDays(27).format(dayFormat)
         val calories = linkedMapOf<String, Int>()
+        val resting = linkedMapOf<String, Int>()
         try {
-            val pair = fetchCalories(token, start, today.format(dayFormat))
-            calories.putAll(pair.first)
-            pair.second.forEach { (day, meters) -> distance.putIfAbsent(day, meters) }
+            val summary = fetchCalories(token, start, today.format(dayFormat))
+            calories.putAll(summary.calories)
+            resting.putAll(summary.resting)
+            summary.distance.forEach { (day, meters) -> distance.putIfAbsent(day, meters) }
         } catch (_: Exception) {
         }
         val activities = try {
@@ -112,11 +120,12 @@ object GarminPull {
             JSONArray()
         }
         val days = JSONObject()
-        (steps.keys + calories.keys + distance.keys).sorted().forEach { day ->
+        (steps.keys + calories.keys + distance.keys + resting.keys).sorted().forEach { day ->
             val row = JSONObject()
             steps[day]?.let { row.put("steps", it) }
             calories[day]?.let { row.put("activeCalories", it) }
             distance[day]?.let { row.put("distanceM", it) }
+            resting[day]?.let { row.put("restingHr", it) }
             if (row.length() > 0) days.put(day, row)
         }
         return JSONObject().put("days", days).put("activities", activities).toString()
@@ -148,7 +157,13 @@ object GarminPull {
         return parseSteps(raw)
     }
 
-    private fun fetchCalories(token: String, start: String, end: String): Pair<LinkedHashMap<String, Int>, LinkedHashMap<String, Int>> {
+    private data class DailySummary(
+        val calories: LinkedHashMap<String, Int>,
+        val distance: LinkedHashMap<String, Int>,
+        val resting: LinkedHashMap<String, Int>
+    )
+
+    private fun fetchCalories(token: String, start: String, end: String): DailySummary {
         val query = "startDate=${enc(start)}&endDate=${enc(end)}"
         val raw = request(
             "GET",
@@ -218,9 +233,10 @@ object GarminPull {
         return steps to distance
     }
 
-    private fun parseCalories(raw: String): Pair<LinkedHashMap<String, Int>, LinkedHashMap<String, Int>> {
+    private fun parseCalories(raw: String): DailySummary {
         val calories = linkedMapOf<String, Int>()
         val distance = linkedMapOf<String, Int>()
+        val resting = linkedMapOf<String, Int>()
         for (row in summaryRows(raw)) {
             val key = row.optString("calendarDate").ifEmpty {
                 row.optString("calendar_date").ifEmpty { row.optString("date") }
@@ -228,8 +244,9 @@ object GarminPull {
             if (!dateRe.matches(key)) continue
             pickCalories(row)?.let { calories[key] = it }
             pickDistance(row)?.let { distance[key] = it }
+            pickRestingHr(row)?.let { resting[key] = it }
         }
-        return calories to distance
+        return DailySummary(calories, distance, resting)
     }
 
     private fun stepRows(raw: String): List<JSONObject> {
@@ -353,6 +370,14 @@ object GarminPull {
         asInt(row.opt("maxElevation"), 1, 9000)?.let { stats.put("maxElevationM", it) }
         if (typeId in lapTypes) asInt(row.opt("lapCount"), 1, 500)?.let { stats.put("laps", it) }
         return stats
+    }
+
+    private fun pickRestingHr(row: JSONObject): Int? {
+        val blobs = listOfNotNull(row, row.optJSONObject("heartRate"), row.optJSONObject("heart_rate"))
+        for (blob in blobs) {
+            for (key in restingHrKeys) asInt(blob.opt(key), 30, 140)?.let { return it }
+        }
+        return null
     }
 
     private fun pickCalories(row: JSONObject): Int? {

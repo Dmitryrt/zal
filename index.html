@@ -381,6 +381,7 @@
 
     .stat-icon.calorie { color: var(--ring); }
     .stat-icon.distance { color: #64d2ff; }
+    .stat-icon.heart { color: #ff375f; }
 
     .stat-copy {
       flex: 1;
@@ -1202,6 +1203,17 @@
         </span>
         <span class="value" id="calories-value">0 ккал</span>
       </button>
+      <div class="stat-card" id="resting-card">
+        <span class="stat-icon heart" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 21.35 10.55 20C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z"/>
+          </svg>
+        </span>
+        <span class="stat-copy">
+          <span class="label" id="resting-label">Пульс в покое</span>
+        </span>
+        <span class="value" id="resting-value">—</span>
+      </div>
     </div>
 
     <div class="day-workouts hidden" id="day-workouts"></div>
@@ -1565,6 +1577,8 @@
       const caloriesCard = document.getElementById("calories-card");
       const caloriesInput = document.getElementById("calories-input");
       const caloriesTitle = document.getElementById("calories-title");
+      const restingLabel = document.getElementById("resting-label");
+      const restingValue = document.getElementById("resting-value");
       const emptyBear = document.getElementById("empty-bear");
       const emptyState = document.getElementById("empty-state");
       const catalogEl = document.getElementById("catalog");
@@ -1676,6 +1690,11 @@
         return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
       }
 
+      function restingFor(key) {
+        const n = Number(days[key] && days[key].restingHr);
+        return Number.isFinite(n) && n >= 30 && n <= 140 ? Math.round(n) : 0;
+      }
+
       function formatKm(meters) {
         return `${(meters / 1000).toFixed(1).replace(".", ",")} км`;
       }
@@ -1687,6 +1706,7 @@
           workouts: workoutsFor(key),
           activeCalories: caloriesFor(key),
           distanceM: distanceFor(key),
+          restingHr: restingFor(key),
           manualSteps: row.manualSteps,
           manualCalories: row.manualCalories,
           manualDistance: row.manualDistance,
@@ -1699,13 +1719,14 @@
         const workouts = record.workouts || [];
         const calories = record.activeCalories || 0;
         const distanceM = record.distanceM || 0;
+        const restingHr = record.restingHr || 0;
         const manualSteps = Boolean(record.manualSteps);
         const manualCalories = Boolean(record.manualCalories);
         const manualDistance = Boolean(record.manualDistance);
         const dismissed = Array.isArray(record.dismissedGarmin)
           ? record.dismissedGarmin.map(String).filter(Boolean)
           : [];
-        if (!steps && !workouts.length && !calories && !distanceM && !dismissed.length) {
+        if (!steps && !workouts.length && !calories && !distanceM && !restingHr && !dismissed.length) {
           delete days[key];
           return;
         }
@@ -1714,6 +1735,7 @@
         if (workouts.length) next.workouts = workouts;
         if (calories) next.activeCalories = calories;
         if (distanceM) next.distanceM = distanceM;
+        if (restingHr) next.restingHr = restingHr;
         if (manualSteps) next.manualSteps = true;
         if (manualCalories) next.manualCalories = true;
         if (manualDistance) next.manualDistance = true;
@@ -2138,6 +2160,8 @@
         if (calories) payload.activeCalories = calories;
         const distanceM = distanceFor(key);
         if (distanceM) payload.distanceM = distanceM;
+        const restingHr = restingFor(key);
+        if (restingHr) payload.restingHr = restingHr;
         if (row.manualSteps) payload.manualSteps = true;
         if (row.manualCalories) payload.manualCalories = true;
         if (row.manualDistance) payload.manualDistance = true;
@@ -2399,7 +2423,7 @@
           if (!row || !Array.isArray(row.workouts)) return;
           row.workouts = row.workouts.filter((item) => KIND_IDS.has(item.typeId));
           if (!row.workouts.length) delete row.workouts;
-          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
+          if (!row.steps && !row.workouts && !row.activeCalories && !row.distanceM && !row.restingHr && !(row.dismissedGarmin && row.dismissedGarmin.length)) {
             delete days[key];
           }
         });
@@ -2597,6 +2621,11 @@
           dayHoldsRecord(selectedKey, distanceFor)
         );
         distanceValue.textContent = formatKm(distanceFor(selectedKey));
+        restingLabel.textContent = selectedKey === today
+          ? "Пульс в покое"
+          : `Пульс в покое, ${selectedDate.getDate()} ${MONTHS_GEN[selectedDate.getMonth()]}`;
+        const resting = restingFor(selectedKey);
+        restingValue.textContent = resting ? `${resting} уд/мин` : "—";
 
         const workouts = workoutsFor(selectedKey);
         const hasWorkouts = workouts.length > 0;
@@ -2839,7 +2868,8 @@
           return {
             steps: Number(value.steps),
             activeCalories: Number(value.activeCalories),
-            distanceM: Number(value.distanceM)
+            distanceM: Number(value.distanceM),
+            restingHr: Number(value.restingHr)
           };
         }
         return {};
@@ -2857,11 +2887,13 @@
           let steps = stepsFor(key);
           let calories = caloriesFor(key);
           let distanceM = distanceFor(key);
+          let restingHr = restingFor(key);
           let manualSteps = row.manualSteps;
           let manualCalories = row.manualCalories;
           const incomingSteps = Number(incoming.steps);
           const incomingCalories = Number(incoming.activeCalories);
           const incomingDistance = Number(incoming.distanceM);
+          const incomingResting = Number(incoming.restingHr);
           if (onPhone() && manualSteps && incomingSteps > 0 && steps > incomingSteps * 3) manualSteps = false;
           if (onPhone() && manualCalories && incomingCalories > 0 && calories > incomingCalories * 3) manualCalories = false;
           if (!manualSteps && Number.isFinite(incomingSteps) && incomingSteps >= 0 && incomingSteps <= 200000) {
@@ -2873,12 +2905,16 @@
           if (!row.manualDistance && Number.isFinite(incomingDistance) && incomingDistance >= 0 && incomingDistance <= 200000) {
             distanceM = Math.round(incomingDistance);
           }
-          if (steps === stepsFor(key) && calories === caloriesFor(key) && distanceM === distanceFor(key) && manualSteps === row.manualSteps && manualCalories === row.manualCalories) return;
+          if (Number.isFinite(incomingResting) && incomingResting >= 30 && incomingResting <= 140) {
+            restingHr = Math.round(incomingResting);
+          }
+          if (steps === stepsFor(key) && calories === caloriesFor(key) && distanceM === distanceFor(key) && restingHr === restingFor(key) && manualSteps === row.manualSteps && manualCalories === row.manualCalories) return;
           stampDay(key, {
             steps,
             workouts,
             activeCalories: calories,
             distanceM,
+            restingHr,
             manualSteps,
             manualCalories,
             manualDistance: row.manualDistance,

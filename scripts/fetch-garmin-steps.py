@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pull recent daily steps, distance, calories and mapped workouts from Garmin."""
+"""Pull recent daily steps, distance, calories, resting heart rate and mapped workouts from Garmin."""
 
 from __future__ import annotations
 
@@ -26,6 +26,12 @@ CALORIE_KEYS = (
     "activeKilocalories",
     "activeCalories",
     "activeKcal",
+)
+RESTING_HR_KEYS = (
+    "restingValue",
+    "restingHeartRate",
+    "resting_heart_rate",
+    "restingHr",
 )
 
 
@@ -138,6 +144,19 @@ def parse_steps_and_distance(payload: object) -> tuple[dict[str, int], dict[str,
     return steps, distance
 
 
+def pick_resting_hr(row: dict) -> int | None:
+    blobs = [row]
+    heart = row.get("heartRate") or row.get("heart_rate")
+    if isinstance(heart, dict):
+        blobs.append(heart)
+    for blob in blobs:
+        for key in RESTING_HR_KEYS:
+            count = as_int(blob.get(key), 30, 140)
+            if count is not None:
+                return count
+    return None
+
+
 def pick_calories(row: dict) -> int | None:
     calories = row.get("calories")
     if isinstance(calories, dict):
@@ -166,9 +185,10 @@ def summary_rows(payload: object) -> list[object]:
     return []
 
 
-def parse_calories(payload: object) -> tuple[dict[str, int], dict[str, int]]:
+def parse_calories(payload: object) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
     days: dict[str, int] = {}
     distance: dict[str, int] = {}
+    resting: dict[str, int] = {}
     for row in summary_rows(payload):
         if not isinstance(row, dict):
             continue
@@ -181,7 +201,10 @@ def parse_calories(payload: object) -> tuple[dict[str, int], dict[str, int]]:
         meters = pick_distance_m(row)
         if meters is not None:
             distance[key] = meters
-    return days, distance
+        pulse = pick_resting_hr(row)
+        if pulse is not None:
+            resting[key] = pulse
+    return days, distance, resting
 
 
 def fetch_steps(token: str, start: str, end: str) -> tuple[dict[str, int], dict[str, int]]:
@@ -193,7 +216,7 @@ def fetch_steps(token: str, start: str, end: str) -> tuple[dict[str, int], dict[
     return parse_steps_and_distance(json.loads(raw))
 
 
-def fetch_calories(token: str, start: str, end: str) -> tuple[dict[str, int], dict[str, int]]:
+def fetch_calories(token: str, start: str, end: str) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
     query = urllib.parse.urlencode({"startDate": start, "endDate": end})
     raw = request(
         "GET",
@@ -408,6 +431,7 @@ def merge_days(
     steps: dict[str, int],
     calories: dict[str, int],
     distance: dict[str, int],
+    resting: dict[str, int],
 ) -> dict[str, dict[str, int]]:
     days: dict[str, dict[str, int]] = {}
     for key, count in steps.items():
@@ -418,6 +442,9 @@ def merge_days(
     for key, count in distance.items():
         days.setdefault(key, {})
         days[key]["distanceM"] = count
+    for key, count in resting.items():
+        days.setdefault(key, {})
+        days[key]["restingHr"] = count
     return dict(sorted(days.items()))
 
 
@@ -443,9 +470,10 @@ def main() -> None:
         raise last_error
 
     calories: dict[str, int] = {}
+    resting: dict[str, int] = {}
     try:
         start = min(steps) if steps else (today - timedelta(days=27)).isoformat()
-        calories, extra_distance = fetch_calories(token, start, today.isoformat())
+        calories, extra_distance, resting = fetch_calories(token, start, today.isoformat())
         for key, meters in extra_distance.items():
             distance.setdefault(key, meters)
     except SystemExit as error:
@@ -460,7 +488,7 @@ def main() -> None:
 
     payload = {
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "days": merge_days(steps, calories, distance),
+        "days": merge_days(steps, calories, distance, resting),
         "activities": activities,
     }
     path = os.path.abspath(OUT_FILE)
@@ -468,7 +496,7 @@ def main() -> None:
         json.dump(payload, handle, ensure_ascii=False, indent=2)
         handle.write("\n")
     print(
-        f"Wrote {len(steps)} step days, {len(distance)} distance days, {len(calories)} calorie days and {len(activities)} workouts to {path}",
+        f"Wrote {len(steps)} step days, {len(distance)} distance days, {len(calories)} calorie days, {len(resting)} resting heart rate days and {len(activities)} workouts to {path}",
         file=sys.stderr,
     )
 
