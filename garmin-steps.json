@@ -1,12 +1,6 @@
 {
-  "updatedAt": "2026-12-30T17:46:26Z",
+  "updatedAt": "2026-12-30T23:46:13Z",
   "days": {
-    "2026-12-03": {
-      "steps": 8538,
-      "activeCalories": 523,
-      "distanceM": 6934,
-      "restingHr": 62
-    },
     "2026-12-04": {
       "steps": 11461,
       "activeCalories": 1038,
@@ -145,10 +139,10 @@
       "restingHr": 61
     },
     "2026-12-30": {
-      "steps": 2566,
-      "activeCalories": 167,
-      "distanceM": 2055,
-      "restingHr": 67
+      "steps": 5008,
+      "activeCalories": 258,
+      "distanceM": 4011,
+      "restingHr": 61
     }
   },
   "activities": [
