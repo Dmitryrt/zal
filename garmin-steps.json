@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-02T07:53:00Z",
+  "updatedAt": "2027-01-02T15:29:10Z",
   "days": {
     "2026-12-06": {
       "steps": 8289,
@@ -145,9 +145,9 @@
       "restingHr": 67
     },
     "2027-01-02": {
-      "steps": 234,
-      "activeCalories": 34,
-      "distanceM": 187,
+      "steps": 4333,
+      "activeCalories": 393,
+      "distanceM": 3510,
       "restingHr": 67
     }
   },
